@@ -7,6 +7,13 @@ class MessagesController < ApplicationController
     if list_name
       @list = List.find_by_name list_name
 
+      # HTTP caching for non-search requests
+      if q.blank?
+        expires_in 1.day, public: true
+        latest = Message.where(list_id: @list, yyyymm: yyyymm.nonzero? || Message.where(list_id: @list).maximum(:yyyymm)).maximum(:updated_at)
+        return unless stale?(etag: [@list.id, yyyymm, latest], last_modified: latest)
+      end
+
       render_threads yyyymm: yyyymm, q: q
     else
       redirect_to List.find_by_name('ruby-core')
@@ -26,6 +33,10 @@ class MessagesController < ApplicationController
   def show(list_name:, list_seq:)
     @list = List.find_by_name(list_name)
     @message = Message.find_by!(list_id: @list, list_seq: list_seq)
+
+    # HTTP caching - messages are immutable after import
+    expires_in 1.day, public: true
+    return unless stale?(@message)
 
     # Calculate navigation links
     calculate_navigation_links
