@@ -10,7 +10,7 @@ class MessagesController < ApplicationController
       # HTTP caching for non-search requests
       if q.blank?
         expires_in 1.day, public: true
-        latest = Message.where(list_id: @list, yyyymm: yyyymm.nonzero? || Message.where(list_id: @list).maximum(:yyyymm)).maximum(:updated_at)
+        latest = Message.where(list_id: @list, yyyymm: yyyymm || Message.where(list_id: @list).maximum(:yyyymm)).maximum(:updated_at)
         return unless stale?(etag: [@list.id, yyyymm, latest], last_modified: latest)
       end
 
