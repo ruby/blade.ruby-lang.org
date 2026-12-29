@@ -1,5 +1,5 @@
-<% content_for :title, @message.subject %>
-
 <%= turbo_frame_tag 'message_content' do %>
+  <%# The title is outside of the frame. Turbo takes HTML, and doesn't escape it. %>
+  <%= turbo_stream.update_all 'title', h(message_title(@message)) %>
   <%= render @message %>
 <% end %>

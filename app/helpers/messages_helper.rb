@@ -18,6 +18,15 @@ module MessagesHelper
     subject&.sub(/^\[.+?\]\s*/, '')
   end
 
+  def message_title(message)
+    "#{without_list_prefix(message.subject).presence || '(no subject)'} - #{message.list.name} ##{message.list_seq}"
+  end
+
+  def threads_title(list, yyyymm, page)
+    title = [list.name, yyyymm&.divmod(100)&.join('/')].compact.join(' ')
+    page > 1 ? "#{title}, page #{page}" : title
+  end
+
   # Short enough to show the first match in 3 lines of Japanese on a phone
   MARGIN = 40
   MAX_MATCHES = 3

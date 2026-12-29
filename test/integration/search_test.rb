@@ -86,7 +86,7 @@ class SearchTest < ActionDispatch::IntegrationTest
     create_message 4, 'ractor', list_id: 4
 
     assert_equal %w[/ruby-core/3 /ruby-core/2], found('ractor', '/ruby-core')
-    assert_select 'title', text: 'Search ruby-core'
+    assert_select 'title', text: 'ractor - Search ruby-core'
     assert_searches 'ruby-core'
     assert_select 'h1', text: 'Mailing lists'
     assert_select 'header nav [aria-current]', count: 0

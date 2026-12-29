@@ -1,9 +1,11 @@
-<% content_for :title, @list.name %>
 <% if @message %>
+  <% content_for :title, message_title(@message) %>
   <%# The threads and the message scroll on their own in what the header leaves. Narrow screens scroll as a whole. %>
   <% content_for :body_class, 'lg:h-dvh' %>
   <%# After moving between messages in a frame, Turbo caches them as the first one, and Back shows the wrong one %>
   <% turbo_exempts_page_from_cache %>
+<% else %>
+  <% content_for :title, threads_title(@list, @yyyymm, @threads.current_page) %>
 <% end %>
 
 <div class="<%= 'flex flex-col gap-4 lg:grid lg:grid-cols-3 xl:grid-cols-4 lg:grid-rows-1 lg:gap-6 lg:h-full' if @message %>" data-controller="message-list" data-action="turbo:before-stream-render->message-list#keepHeader" data-message-list-thread-outlet="[data-controller=thread]">
