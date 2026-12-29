@@ -31,6 +31,21 @@ class PagingTest < ActionDispatch::IntegrationTest
     assert_select 'nav a[rel=next]', count: 0
   end
 
+  test 'the threads have the page to themselves until a message is open' do
+    get '/ruby-talk', params: { yyyymm: 200608 }
+    assert_select 'turbo-frame#message_content', count: 0
+    assert_select 'turbo-frame#threads[target=_top]'
+    assert_select 'nav a[rel=next][data-turbo-frame=_top]'
+
+    get '/ruby-talk/1'
+    assert_select 'turbo-frame#message_content', count: 1
+    assert_select 'turbo-frame#threads[target=message_content]'
+    assert_select 'nav a[rel=next][data-turbo-frame=threads]'
+
+    get '/ruby-talk', params: { yyyymm: 200608 }, headers: { 'Turbo-Frame' => 'threads' }
+    assert_select 'nav a[rel=next][data-turbo-frame=threads]'
+  end
+
   test 'a message opens the page with its thread' do
     { 1 => 1, 50 => 1, 51 => 2, 100 => 2, 101 => 3 }.each do |list_seq, page|
       get "/ruby-talk/#{list_seq}"
