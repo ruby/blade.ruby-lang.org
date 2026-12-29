@@ -47,6 +47,14 @@ module MessagesHelper
     matches
   end
 
+  def search_lists_label(lists)
+    case lists.size
+    when List.all.size then 'All lists'
+    when 1 then lists.first.name
+    else "#{lists.size} lists"
+    end
+  end
+
   # The current page of search results, but with another page number.
   def search_page_path(page)
     "#{request.path}?#{request.query_parameters.merge('page' => page).to_query}"

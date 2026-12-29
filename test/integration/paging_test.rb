@@ -62,6 +62,6 @@ class PagingTest < ActionDispatch::IntegrationTest
   test 'a month with one page has no pager' do
     get '/ruby-talk', params: { yyyymm: 200609 }
     assert_equal [122], sidebar
-    assert_select 'nav', count: 0
+    assert_select 'main nav', count: 0
   end
 end

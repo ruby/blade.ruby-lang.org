@@ -13,8 +13,13 @@ class MessagesController < ApplicationController
 
   # GET /ruby-dev
   def index(list_name:, yyyymm: nil, q: nil, page: nil)
-    yyyymm = yyyymm&.to_i
+    yyyymm = yyyymm.presence&.to_i
     @list = List.find_by_name list_name
+
+    # The link may be from another list, which has messages in other months
+    if q.blank? && yyyymm && yyyymms.any? && yyyymms.exclude?(yyyymm)
+      return redirect_to list_path(@list, yyyymm: closest_yyyymm(yyyymm))
+    end
 
     # HTTP caching for non-search requests
     if q.blank?
@@ -26,19 +31,22 @@ class MessagesController < ApplicationController
     if q.blank?
       render_threads yyyymm: yyyymm, page: page
     else
-      search q, lists: [@list], page: page
+      @searched_lists = [@list]
+      search q, page: page
       render :search_all
     end
   end
 
   # GET /messages/search_all
   def search_all(q: nil, page: nil)
+    @searched_lists = List.all.select { params[it.name] != '0' }
     return if q.blank?
 
-    lists = List.all.select { params[it.name] != '0' }
-    raise "Need to select at least one list" if lists.empty?
-
-    search q, lists: lists, page: page
+    if @searched_lists.any?
+      search q, page: page
+    else
+      flash.now[:notice] = 'Please select at least one list.'
+    end
   end
 
   # GET /ruby-dev/1
@@ -48,7 +56,7 @@ class MessagesController < ApplicationController
 
     # HTTP caching - messages are immutable after import
     expires_in 1.day, public: true
-    return unless stale?(@message)
+    return unless stale?(@message, template: turbo_frame_request? ? 'messages/show' : 'messages/index')
 
     # Calculate navigation links
     calculate_navigation_links
@@ -94,15 +102,24 @@ class MessagesController < ApplicationController
     @next_message_in_thread_seq = thread_messages[current_index + 1]&.last if current_index
   end
 
+  # The months with threads in this list, cached
+  def yyyymms
+    Rails.cache.fetch("list:#{@list.id}:yyyymms") do
+      Message.distinct.where(list_id: @list, parent_id: nil).order('yyyymm').pluck('yyyymm')
+    end
+  end
+
+  def closest_yyyymm(yyyymm)
+    months = ->(value) { value / 100 * 12 + value % 100 }
+    yyyymms.min_by { (months[it] - months[yyyymm]).abs }
+  end
+
   def month_threads
     Message.where(list_id: @list, parent_id: nil, yyyymm: @yyyymm).order(:id)
   end
 
   def render_threads(yyyymm: nil, page: nil)
-    # Cache YYYYMM list per mailing list
-    @yyyymms = Rails.cache.fetch("list:#{@list.id}:yyyymms") do
-      Message.distinct.where(list_id: @list, parent_id: nil).order('yyyymm').pluck('yyyymm')
-    end
+    @yyyymms = yyyymms
     @yyyymm = yyyymm || @yyyymms.last
 
     @threads = month_threads.page(page).per(PER_PAGE)
@@ -120,7 +137,7 @@ class MessagesController < ApplicationController
   end
 
   # Finds the newest messages, or tells the user why it can't.
-  def search(q, lists:, page:)
+  def search(q, page:)
     @query = SearchQuery.new(q)
     unless @query.indexable?
       flash.now[:notice] = 'Please include a word with at least 3 letters or digits in a row.'
@@ -130,7 +147,7 @@ class MessagesController < ApplicationController
     Message.transaction(requires_new: true) do
       Message.connection.execute("SET LOCAL statement_timeout = #{search_timeout.in_milliseconds.to_i}")
       # Counting all the matches would be slow
-      @messages = Message.containing(@query.terms).where(list_id: lists.map(&:id)).order(published_at: :desc, id: :desc)
+      @messages = Message.containing(@query.terms).where(list_id: @searched_lists.map(&:id)).order(published_at: :desc, id: :desc)
         .page(page).per(PER_PAGE).without_count.load
     end
   rescue ActiveRecord::QueryCanceled
