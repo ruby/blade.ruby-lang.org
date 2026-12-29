@@ -1,0 +1,26 @@
+<%# On blade.ruby-lang.org, only this page may come from this app, so it can't use other files. %>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>Ruby Mailing List Archive</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <style>
+      :root { color-scheme: light dark; }
+      body { max-width: 40rem; margin: 4rem auto; padding: 0 1.5rem; font-family: system-ui, sans-serif; line-height: 1.6; }
+      h1 { font-size: 1.75rem; border-bottom: 3px solid #e7000b; padding-bottom: .5rem; }
+      dt { font-weight: 600; margin-top: .75rem; }
+      dd { margin: 0; opacity: .75; }
+    </style>
+  </head>
+  <body>
+    <h1>Ruby Mailing List Archive</h1>
+    <p>This site keeps the messages sent to the Ruby mailing lists since 1995.</p>
+    <dl>
+      <% List.all.each do |list| %>
+        <dt><%= list.name %></dt>
+        <dd><%= list.label[/\((.+)\)/, 1] %></dd>
+      <% end %>
+    </dl>
+    <p>Each message has its own address, made of the name of the list and the number of the message, such as <code>/ruby-core/1</code>.</p>
+  </body>
+</html>
