@@ -1,24 +1,22 @@
 <%
   image = attachment.content_type&.start_with?('image/')
   text = attachment.content_type&.start_with?('text/')
-  icon, description =
+  icon_name, description =
     if image
-      [:image, nil]
+      [:photograph, nil]
     elsif text
-      [:text, attachment.content_type]
+      ['document-text', attachment.content_type]
     elsif attachment.content_type == 'application/pdf'
-      [:pdf, 'PDF']
+      [:document, 'PDF']
     elsif attachment.content_type&.match?(/zip|tar|gzip|compress|bzip|lha/)
-      [:archive, 'Archive']
+      ['folder-open', 'Archive']
     else
-      [:other, attachment.content_type]
+      ['paper-clip', attachment.content_type]
     end
 %>
 <div class="space-y-2">
   <div class="flex items-center gap-3 text-sm">
-    <svg class="w-4 h-4 <%= icon == :pdf ? 'text-red-500 dark:text-red-400' : 'text-gray-400 dark:text-gray-500' %> flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="<%= MessagesHelper::ATTACHMENT_ICONS.fetch(icon) %>"></path>
-    </svg>
+    <%= icon icon_name, class: "w-4 h-4 #{icon_name == :document ? 'text-red-500 dark:text-red-400' : 'text-gray-400 dark:text-gray-500'} flex-shrink-0" %>
     <%= link_to attachment.filename.to_s, rails_blob_path(attachment, disposition: "attachment"), class: "text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 font-medium" %>
     <span class="text-gray-500 dark:text-gray-400">(<%= [number_to_human_size(attachment.byte_size), description].compact.join(', ') %>)</span>
   </div>
