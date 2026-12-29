@@ -4,7 +4,7 @@
   <% content_for :body_class, 'h-dvh' %>
 <% end %>
 
-<div class="<%= 'grid grid-cols-4 grid-rows-1 gap-6 h-full' if @message %>" data-controller="message-list">
+<div class="<%= 'grid grid-cols-4 grid-rows-1 gap-6 h-full' if @message %>" data-controller="message-list" data-message-list-thread-outlet="[data-controller=thread]">
   <div class="<%= 'col-span-1 overflow-y-auto' if @message %>">
     <%= turbo_frame_tag 'threads', class: 'block @container space-y-3', target: @message ? 'message_content' : '_top', data: {message_list_target: 'threads'} do %>
       <%# The header is outside of the frame, but shows the month of the threads %>
