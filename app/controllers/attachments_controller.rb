@@ -9,7 +9,7 @@ class AttachmentsController < ApplicationController
     else
       head :not_found
     end
-  rescue Errno::ENOENT
+  rescue ActiveStorage::FileNotFoundError
     head :not_found
   end
 
