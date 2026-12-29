@@ -3,23 +3,52 @@ module MessagesHelper
     subject&.sub(/^\[.+?\]\s*/, '')
   end
 
-  MARGIN = 50
+  # Short enough to show the first match in 3 lines of Japanese on a phone
+  MARGIN = 40
+  MAX_MATCHES = 3
+
+  # The text around the first few matches, with the matches marked.
   def search_snippet(body, terms)
-    pattern = Regexp.new(Regexp.union(terms).source, Regexp::IGNORECASE)
-    snippet = ''
+    text = excerpt_ranges(body, terms.first(MAX_MATCHES)).map { body[it].squish }.join(' … ')
 
-    offset = 0
-    while (match = pattern.match(body, offset))
-      start = [match.begin(0) - MARGIN, offset].max
-      len = match[0].length + MARGIN
-      snippet += body[start, len]
-      offset = start + len
-    end
+    # The longest term comes first, as the first one that matches is marked.
+    # Splitting by a pattern with a group puts the matches at odd positions.
+    pattern = /(#{Regexp.union(terms.map(&:squish).sort_by { -it.length }).source})/i
+    safe_join(text.split(pattern).map.with_index { |part, i|
+      i.odd? ? tag.mark(part, class: 'rounded-sm bg-amber-100 dark:bg-amber-900/60 text-inherit') : part
+    })
+  end
 
-    if snippet.empty?
-      return body[0, MARGIN * 2]
-    else
-      snippet
+  private def excerpt_ranges(body, terms)
+    # Share the matches between the terms, so that each of them is shown
+    matches = terms.flat_map { first_matches(body, it, MAX_MATCHES.ceildiv(terms.size)) }
+
+    matches.sort.each_with_object([]) do |(match_start, match_end), ranges|
+      # Leave out words cut in half
+      from = [match_start - MARGIN, 0].max
+      from += body[from...match_start][/\A\w*/].length if from > 0 && body[from - 1].match?(/\w/)
+      to = [match_end + MARGIN, body.length].min
+      to -= body[match_end...to][/\w*\z/].length if to < body.length && body[to].match?(/\w/)
+
+      if ranges.any? && from <= ranges.last.end
+        ranges[-1] = ranges.last.begin...[ranges.last.end, to].max
+      else
+        ranges << (from...to)
+      end
     end
+  end
+
+  private def first_matches(body, term, count)
+    pattern = /#{Regexp.escape(term)}/i
+    matches = []
+    while matches.size < count && (match = pattern.match(body, matches.last&.last || 0))
+      matches << match.offset(0)
+    end
+    matches
+  end
+
+  # The current page of search results, but with another page number.
+  def search_page_path(page)
+    "#{request.path}?#{request.query_parameters.merge('page' => page).to_query}"
   end
 end
