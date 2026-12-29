@@ -11,6 +11,34 @@ class SearchTest < ActionDispatch::IntegrationTest
     css_select("main h3 a[href^='/ruby-'], main #threads .message-item").map { it['href'] }.uniq
   end
 
+  def assert_searches(label, *lists)
+    assert_select 'header summary', text: /#{label}/
+    checked = css_select('header details input[checked]')
+    assert_equal lists.presence || [label], checked.pluck('name')
+  end
+
+  test 'offers to search the list being read, or all of them' do
+    create_message 1, 'Body'
+
+    get '/ruby-core'
+    assert_searches 'ruby-core'
+    assert_select 'h1', text: 'ruby-core'
+    assert_select 'header nav [aria-current]', text: /ruby-core/
+
+    get '/messages/search_all'
+    assert_searches 'All lists', *List.all.map(&:name)
+
+    get '/messages/search_all', params: { q: 'ractor', 'ruby-list' => '0', 'ruby-dev' => '0' }
+    assert_searches '2 lists', 'ruby-core', 'ruby-talk'
+  end
+
+  test 'asks for a list when none is selected' do
+    create_message 1, 'ractor'
+
+    assert_empty found('ractor', **List.all.to_h { [it.name, '0'] })
+    assert_select 'main', text: /at least one list/
+  end
+
   test 'finds the exact text, ignoring case' do
     create_message 1, 'Call Object_ID on it'
     create_message 2, 'Call objectXid on it'
@@ -58,8 +86,10 @@ class SearchTest < ActionDispatch::IntegrationTest
     create_message 4, 'ractor', list_id: 4
 
     assert_equal %w[/ruby-core/3 /ruby-core/2], found('ractor', '/ruby-core')
-    assert_select 'h1', text: 'ruby-core'
-    assert_select 'title', text: 'ruby-core'
+    assert_select 'title', text: 'Search ruby-core'
+    assert_searches 'ruby-core'
+    assert_select 'h1', text: 'Mailing lists'
+    assert_select 'header nav [aria-current]', count: 0
   end
 
   test 'shows the text around the matches' do

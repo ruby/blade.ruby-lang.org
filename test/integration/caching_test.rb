@@ -30,6 +30,30 @@ class CachingTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test 'cached pages are stale when their templates change' do
+    view_paths = ActionController::Base.view_paths
+
+    %w[layouts/application messages/index shared/_search_form].each do |template|
+      %w[/ruby-dev /ruby-dev/234].each do |path|
+        get path
+        etag = response.headers['ETag']
+
+        Dir.mktmpdir do |dir|
+          FileUtils.mkdir_p "#{dir}/#{File.dirname(template)}"
+          File.write "#{dir}/#{template}.html.erb", 'changed'
+          [ActionController::Base, ApplicationController, MessagesController].each { it.prepend_view_path dir }
+          ActionView::LookupContext::DetailsKey.clear
+
+          get path, headers: { 'If-None-Match' => etag }
+          assert_response :success, "#{path} with another #{template}"
+        ensure
+          [ActionController::Base, ApplicationController, MessagesController].each { it.view_paths = view_paths }
+          ActionView::LookupContext::DetailsKey.clear
+        end
+      end
+    end
+  end
+
   test 'cached pages set no cookies' do
     %w[/ruby-dev /ruby-dev/234].each do |path|
       get path
