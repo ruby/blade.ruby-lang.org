@@ -2,6 +2,8 @@
 <% if @message %>
   <%# The threads and the message scroll on their own in what the header leaves %>
   <% content_for :body_class, 'h-dvh' %>
+  <%# After moving between messages in a frame, Turbo caches them as the first one, and Back shows the wrong one %>
+  <% turbo_exempts_page_from_cache %>
 <% end %>
 
 <div class="<%= 'grid grid-cols-4 grid-rows-1 gap-6 h-full' if @message %>" data-controller="message-list" data-message-list-thread-outlet="[data-controller=thread]">

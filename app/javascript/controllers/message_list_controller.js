@@ -5,14 +5,8 @@ export default class extends Controller {
   static outlets = ["thread"]
 
   connect() {
-    // Scroll to selected message on page load, with a delay to ensure threads are expanded
-    setTimeout(() => {
-      const selected = this.element.querySelector('.message-selected')
-      // Without an open message, this is a list that Turbo restored along with its scroll position
-      if (selected && this.element.querySelector('[data-list-seq]')) {
-        selected.scrollIntoView({behavior: 'smooth', block: 'center'})
-      }
-    }, 100)
+    // The threads may have loaded before this. The delay lets them fold first.
+    setTimeout(() => this.showOpenMessage(), 100)
 
     // Listen for turbo frame loads to update selection
     this.handleFrameLoad = this.handleFrameLoad.bind(this)
@@ -28,26 +22,33 @@ export default class extends Controller {
       event.target.parentElement.scrollTop = 0
     }
 
-    if (event.target.id === 'message_content' || event.target.id === 'threads') {
-      // Extract list_seq from the open message
-      const messageElement = this.element.querySelector('[data-list-seq]')
-      if (messageElement) {
-        const listSeq = messageElement.dataset.listSeq
-        // Find corresponding link in the left pane by matching the URL ending
-        const correspondingLink = this.element.querySelector(`a[href$="/${listSeq}"]`)
-        if (correspondingLink) {
-          const messageItem = correspondingLink.closest('.message-item')
-
-          this.threadOutlets.forEach(thread => thread.reveal(messageItem))
-          this.selectMessage(messageItem)
-          // Scroll to the selected message
-          messageItem.scrollIntoView({behavior: 'smooth', block: 'center'})
-        } else if (event.target.id === 'message_content' && this.hasThreadsTarget) {
-          // The message is on another page of threads
-          this.threadsTarget.src = messageElement.dataset.threadsUrl
-        }
-      }
+    if (event.target.id === 'message_content') {
+      this.showOpenMessage() || this.loadThreadsOfOpenMessage()
+    } else if (event.target.id === 'threads') {
+      this.showOpenMessage()
     }
+  }
+
+  get openMessage() {
+    return this.element.querySelector('[data-list-seq]')
+  }
+
+  // Selects the open message in the threads. Returns false if it isn't there.
+  showOpenMessage() {
+    if (!this.openMessage || !this.hasThreadsTarget) return false
+
+    const messageItem = this.threadsTarget.querySelector(`.message-item[href$="/${this.openMessage.dataset.listSeq}"]`)
+    if (!messageItem) return false
+
+    this.threadOutlets.forEach(thread => thread.reveal(messageItem))
+    this.selectMessage(messageItem)
+    messageItem.scrollIntoView({behavior: 'smooth', block: 'center'})
+    return true
+  }
+
+  // The message is on another page of threads
+  loadThreadsOfOpenMessage() {
+    if (this.openMessage && this.hasThreadsTarget) this.threadsTarget.src = this.openMessage.dataset.threadsUrl
   }
 
   select(event) {

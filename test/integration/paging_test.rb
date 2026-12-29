@@ -70,6 +70,7 @@ class PagingTest < ActionDispatch::IntegrationTest
   test 'a message page links to its threads instead of having them' do
     get '/ruby-talk/101'
     assert_empty sidebar
+    assert_select 'head meta[name=turbo-cache-control][content=no-cache]'
     assert_select "#threads a[href='/ruby-talk?page=3&yyyymm=200608'][data-turbo-frame=_top]", text: 'Threads in 2006/8'
   end
 
