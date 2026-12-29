@@ -1,7 +1,9 @@
 Rails.application.routes.draw do
-  get '/:list_name/', to: 'messages#index', as: :list
-  resources :list, only: [], path: '', param: :name do
-    resources :messages, only: :show, path: '', param: :list_seq
+  constraints list_name: Regexp.union(List.all.map(&:name)) do
+    get '/:list_name/', to: 'messages#index', as: :list
+    resources :list, only: [], path: '', param: :name do
+      resources :messages, only: :show, path: '', param: :list_seq
+    end
   end
   get '/attachments/:encoded_key/*filename' => 'attachments#show', as: :attachment
 
