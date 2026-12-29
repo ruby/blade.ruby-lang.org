@@ -1,4 +1,19 @@
 module MessagesHelper
+  # Old attachments are often in EUC-JP, Shift_JIS or ISO-2022-JP, and rarely say so.
+  # Kconv only knows Japanese encodings, and drops letters from text in others. Its guess
+  # can still be wrong when a European text happens to be valid Shift_JIS.
+  def attachment_text(attachment)
+    data = attachment.download
+    text = data.dup.force_encoding(Encoding::UTF_8)
+    return text if text.valid_encoding? && !text.include?("\e$")
+
+    if data.dup.force_encoding(Kconv.guess(data)).valid_encoding?
+      Kconv.toutf8(data).scrub
+    else
+      data.encode(Encoding::UTF_8, Encoding::Windows_1252, invalid: :replace, undef: :replace)
+    end
+  end
+
   def without_list_prefix(subject)
     subject&.sub(/^\[.+?\]\s*/, '')
   end
