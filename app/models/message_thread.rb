@@ -1,8 +1,9 @@
 # The thread that a message is in, and the way to the messages and threads next to it.
 class MessageThread
   # Loads the threads that start with the given messages, with replies in Message#children.
+  # The messages come without their bodies, which are slow to load.
   def self.load(roots)
-    messages = Message.with_replies(roots)
+    messages = Message.with_replies(roots).select(Message.column_names - %w[body html_body])
     messages_by_id = messages.index_by(&:id)
 
     replies, threads = messages.partition { messages_by_id.key?(it.parent_id) }
