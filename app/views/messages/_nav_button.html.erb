@@ -3,13 +3,9 @@
   base_class = 'inline-flex items-center gap-1 px-3 py-2 text-sm font-medium rounded bg-gray-100 dark:bg-gray-800'
   content = capture do
 %>
-  <% if direction == :previous %>
-    <%= icon 'chevron-left', class: 'w-4 h-4' %>
-    Prev
-  <% else %>
-    Next
-    <%= icon 'chevron-right', class: 'w-4 h-4' %>
-  <% end %>
+  <%= icon 'chevron-left', class: 'w-4 h-4' if direction == :previous %>
+  <%= label %>
+  <%= icon 'chevron-right', class: 'w-4 h-4' if direction == :next %>
 <% end %>
 <% if list_seq %>
   <%= link_to content, list_message_path(list, list_seq), class: "#{base_class} text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors", data: {turbo_frame: 'message_content', turbo_action: 'advance', nav: nav} %>

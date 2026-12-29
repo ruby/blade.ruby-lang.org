@@ -36,20 +36,15 @@
 
   <% if @thread %>
     <div class="border-t border-gray-200 dark:border-gray-700 px-4 lg:px-6 py-4 bg-gray-50 dark:bg-gray-900" data-controller="keyboard-nav">
-      <div class="grid sm:grid-cols-2 gap-4">
-        <div>
-          <h3 class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">Thread</h3>
-          <div class="flex gap-2">
-            <%= render 'messages/nav_button', list: message.list, list_seq: @thread.previous_root_seq, direction: :previous, nav: 'prev-thread' %>
-            <%= render 'messages/nav_button', list: message.list, list_seq: @thread.next_root_seq, direction: :next, nav: 'next-thread' %>
-          </div>
+      <div class="flex justify-between gap-4">
+        <div class="flex max-lg:flex-1 max-lg:justify-between gap-2">
+          <%= render 'messages/nav_button', list: message.list, list_seq: @thread.previous_root_seq, direction: :previous, label: 'Prev thread', nav: 'prev-thread' %>
+          <%= render 'messages/nav_button', list: message.list, list_seq: @thread.next_root_seq, direction: :next, label: 'Next thread', nav: 'next-thread' %>
         </div>
-        <div>
-          <h3 class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">In This Thread</h3>
-          <div class="flex gap-2">
-            <%= render 'messages/nav_button', list: message.list, list_seq: @thread.previous_message_seq, direction: :previous, nav: 'prev-message' %>
-            <%= render 'messages/nav_button', list: message.list, list_seq: @thread.next_message_seq, direction: :next, nav: 'next-message' %>
-          </div>
+        <%# Narrow screens have the thread right below %>
+        <div class="flex max-lg:hidden gap-2">
+          <%= render 'messages/nav_button', list: message.list, list_seq: @thread.previous_message_seq, direction: :previous, label: 'Prev message', nav: 'prev-message' %>
+          <%= render 'messages/nav_button', list: message.list, list_seq: @thread.next_message_seq, direction: :next, label: 'Next message', nav: 'next-message' %>
         </div>
       </div>
     </div>
