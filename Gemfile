@@ -42,8 +42,10 @@ end
 
 group :test do
   gem "capybara"
-  gem "selenium-webdriver"
   gem 'simplecov'
 end
 
 gem 'aws-sdk-s3', '~> 1'
+
+# Ruby 3.4's bundled version has known vulnerabilities.
+gem 'psych', '>= 5.5.4'
