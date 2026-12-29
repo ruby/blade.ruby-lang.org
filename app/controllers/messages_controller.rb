@@ -1,6 +1,10 @@
 class MessagesController < ApplicationController
   PER_PAGE = 50
 
+  # Turbo Frame requests get a page without the layout. The other two are what
+  # Rails sets itself, but only on responses with a body, not on 304s.
+  before_action { response.headers['Vary'] = 'Accept, X-Requested-With, Turbo-Frame' }
+
   # GET /ruby-dev
   def index(list_name: nil, yyyymm: nil, q: nil)
     yyyymm = yyyymm&.to_i
