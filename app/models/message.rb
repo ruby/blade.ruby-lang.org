@@ -182,15 +182,4 @@ class Message < ApplicationRecord
   def count_recursively(count = 0)
     count + 1 + (children&.sum(&:count_recursively) || 0)
   end
-
-  def reload_from_s3(s3_client = Aws::S3::Client.new(region: BLADE_BUCKET_REGION))
-    m = Message.from_s3(List.find(self.list_id), self.list_seq, s3_client)
-
-    self.body = m.body
-    self.subject = m.subject
-    self.from = from
-    self.published_at = m.published_at
-
-    m
-  end
 end
