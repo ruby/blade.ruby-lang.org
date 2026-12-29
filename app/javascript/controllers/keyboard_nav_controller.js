@@ -16,6 +16,11 @@ export default class extends Controller {
       return
     }
 
+    // Leave the browser's own shortcuts alone, such as Alt+Left to go back.
+    // Ctrl+F and the like are Emacs-style keys only on macOS.
+    if (event.altKey || event.metaKey) return
+    if (event.ctrlKey && !navigator.platform.startsWith('Mac')) return
+
     const key = event.key.toLowerCase()
 
     // Define key mappings
