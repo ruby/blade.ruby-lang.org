@@ -1,14 +1,6 @@
 <!DOCTYPE html>
-<html class="dark">
+<html>
   <head>
-    <script>
-      // Dark mode detection
-      if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-        document.documentElement.classList.add('dark')
-      } else {
-        document.documentElement.classList.remove('dark')
-      }
-    </script>
     <title><%= yield(:title) || 'blade.ruby-lang.org' %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <%= csp_meta_tag %>
