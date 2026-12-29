@@ -38,4 +38,17 @@ class CachingTest < ActionDispatch::IntegrationTest
       assert_nil response.headers['Set-Cookie']
     end
   end
+
+  test 'a new reply updates its thread in the list' do
+    root = messages(:message2)
+    get '/ruby-dev'
+    assert_select '.message-item', text: /1 message\b/
+    assert_select '[data-thread-target=icon]', count: 0
+
+    Message.create!(list_id: root.list_id, list_seq: 235, parent_id: root.id, subject: 'Re: Mail2', from: 'From3',
+                    body: 'Body3', published_at: root.published_at, yyyymm: root.yyyymm)
+    get '/ruby-dev'
+    assert_select '.message-item', text: /2 messages/
+    assert_select '[data-thread-target=icon]', count: 1
+  end
 end
