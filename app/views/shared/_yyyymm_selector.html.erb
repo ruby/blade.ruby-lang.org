@@ -1,19 +1,26 @@
 <%
   selected_year, selected_month = @yyyymm&.divmod 100
-  years_with_months = @yyyymms.group_by {|yyyymm| yyyymm / 100 }.sort.reverse
+  years_with_months = @yyyymms.group_by {|yyyymm| yyyymm / 100 }.sort
+  arrow_class = 'px-2 py-1 text-sm font-medium rounded bg-gray-100 dark:bg-gray-900 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 aria-disabled:opacity-40 transition-colors'
 %>
 
 <div class="mt-6 border border-gray-200 dark:border-gray-700 rounded-lg p-3 bg-white dark:bg-gray-800">
   <!-- Year tabs -->
-  <div class="flex gap-2 overflow-x-auto pb-2 mb-3 border-b border-gray-200 dark:border-gray-700">
-    <% years_with_months.each do |year, months| %>
-      <%= link_to year, [@list, yyyymm: "#{year}#{'%02d' % months.sort.first.modulo(100)}"], class: "px-3 py-1 text-sm font-medium rounded whitespace-nowrap transition-colors #{selected_year == year ? 'bg-red-600 dark:bg-red-500 text-white' : 'bg-gray-100 dark:bg-gray-900 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'}" %>
-    <% end %>
+  <div class="flex items-center gap-2 pb-3 mb-3 border-b border-gray-200 dark:border-gray-700" data-controller="year-pager" data-action="resize@window->year-pager#resize">
+    <span class="w-12 flex-shrink-0 text-xs font-semibold text-gray-500 dark:text-gray-400">Year</span>
+    <button type="button" hidden aria-label="Earlier years" class="<%= arrow_class %>" data-year-pager-target="previous" data-action="year-pager#previous">&lsaquo;</button>
+    <div class="relative flex gap-2 min-w-0 overflow-x-auto snap-x snap-mandatory [scrollbar-width:none]" data-year-pager-target="years" data-action="scroll->year-pager#update">
+      <% years_with_months.each do |year, months| %>
+        <%= link_to year, [@list, yyyymm: "#{year}#{'%02d' % months.sort.first.modulo(100)}"], class: "snap-start px-3 py-1 text-sm font-medium rounded whitespace-nowrap transition-colors #{selected_year == year ? 'bg-red-600 dark:bg-red-500 text-white' : 'bg-gray-100 dark:bg-gray-900 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'}", aria: {current: ('true' if selected_year == year)} %>
+      <% end %>
+    </div>
+    <button type="button" hidden aria-label="Later years" class="<%= arrow_class %>" data-year-pager-target="next" data-action="year-pager#next">&rsaquo;</button>
   </div>
 
   <!-- Month tabs -->
   <% if selected_year %>
-    <div class="flex gap-1 flex-wrap">
+    <div class="flex items-center gap-1 flex-wrap">
+      <span class="w-12 mr-1 flex-shrink-0 text-xs font-semibold text-gray-500 dark:text-gray-400">Month</span>
       <% available_months = years_with_months.detect {|y, _| y == selected_year }&.last&.map {|yyyymm| yyyymm.modulo 100 } || [] %>
       <% (1..12).each do |month| %>
         <% if available_months.include?(month) %>
