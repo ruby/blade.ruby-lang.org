@@ -29,6 +29,14 @@ export default class extends Controller {
     }
   }
 
+  // The threads come with a header for their month. Replacing one for the same month would only close its menu.
+  keepHeader(event) {
+    const current = document.getElementById(event.target.target)
+    const replacement = event.target.templateContent.firstElementChild
+
+    if (current && current.dataset.yyyymm === replacement.dataset.yyyymm) event.preventDefault()
+  }
+
   get openMessage() {
     return this.element.querySelector('[data-list-seq]')
   }

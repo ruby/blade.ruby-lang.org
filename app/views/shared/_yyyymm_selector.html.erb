@@ -4,7 +4,7 @@
   arrow_class = 'px-2 py-1 text-sm font-medium rounded bg-gray-100 dark:bg-gray-900 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100 aria-disabled:opacity-40 transition-colors'
 %>
 
-<div id="yyyymm_selector" class="flex flex-col lg:flex-row gap-x-6 gap-y-2">
+<div id="yyyymm_selector" data-yyyymm="<%= @yyyymm %>" class="flex flex-col lg:flex-row gap-x-6 gap-y-2">
   <!-- Year tabs -->
   <div class="flex items-center gap-2 min-w-0" data-controller="year-pager" data-action="resize@window->year-pager#resize">
     <span class="w-10 lg:w-auto flex-shrink-0 text-xs font-semibold text-gray-500 dark:text-gray-400">Year</span>

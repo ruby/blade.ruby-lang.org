@@ -87,6 +87,10 @@ class CachingTest < ActionDispatch::IntegrationTest
 
     get '/ruby-dev', params: { yyyymm: 199709 }
     assert_redirected_to '/ruby-dev?yyyymm=199707'
+
+    travel 2.hours
+    get '/ruby-dev', params: { yyyymm: 199708 }
+    assert_select '#yyyymm_selector a', text: '8'
   ensure
     Rails.cache = cache
   end

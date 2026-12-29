@@ -77,7 +77,7 @@ class MessagesController < ApplicationController
 
   # The months with threads in this list, cached
   def yyyymms
-    Rails.cache.fetch("list:#{@list.id}:yyyymms") do
+    Rails.cache.fetch("list:#{@list.id}:yyyymms", expires_in: 1.hour) do
       Message.distinct.where(list_id: @list, parent_id: nil).order('yyyymm').pluck('yyyymm')
     end
   end
