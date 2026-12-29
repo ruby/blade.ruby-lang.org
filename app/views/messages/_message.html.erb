@@ -1,10 +1,11 @@
 <div class="bg-white dark:bg-gray-800 rounded-lg shadow-md border border-gray-200 dark:border-gray-700 overflow-hidden" id="<%= dom_id message %>" data-list-seq="<%= message.list_seq %>" data-threads-url="<%= list_path(message.list, yyyymm: @yyyymm, page: @page) %>">
-  <div class="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-6 py-4">
-    <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-3"><%= message.subject %></h2>
+  <div class="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 px-4 lg:px-6 py-4">
+    <%= link_to "‹ Threads in #{@yyyymm.divmod(100).join('/')}", list_path(message.list, yyyymm: @yyyymm, page: @page), class: 'lg:hidden inline-block mb-2 text-sm font-medium text-red-700 dark:text-red-400', data: {turbo_frame: '_top'} %>
+    <h2 class="break-words text-xl font-semibold text-gray-900 dark:text-gray-100 mb-3"><%= message.subject %></h2>
     <div class="space-y-1 text-sm text-gray-600 dark:text-gray-400">
       <div class="flex items-center gap-2">
         <span class="font-medium text-gray-700 dark:text-gray-300">From:</span>
-        <span><%= message.from %></span>
+        <span class="min-w-0 break-words"><%= message.from %></span>
       </div>
       <div class="flex items-center gap-2">
         <span class="font-medium text-gray-700 dark:text-gray-300">Date:</span>
@@ -20,12 +21,12 @@
       <% end %>
     </div>
   </div>
-  <div class="px-6 py-4">
-    <pre class="whitespace-pre-wrap font-mono text-sm text-gray-800 dark:text-gray-300 leading-relaxed"><%= message.body %></pre>
+  <div class="px-4 lg:px-6 py-4">
+    <pre class="whitespace-pre-wrap break-words font-mono text-sm text-gray-800 dark:text-gray-300 leading-relaxed"><%= message.body %></pre>
   </div>
 
   <% if message.attachments.attached? %>
-    <div class="border-t border-gray-200 dark:border-gray-700 px-6 py-4 bg-gray-50 dark:bg-gray-900">
+    <div class="border-t border-gray-200 dark:border-gray-700 px-4 lg:px-6 py-4 bg-gray-50 dark:bg-gray-900">
       <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Attachments (<%= message.attachments.count %>)</h3>
       <div class="space-y-4">
         <%= render partial: 'messages/attachment', collection: message.attachments %>
@@ -34,8 +35,8 @@
   <% end %>
 
   <% if @thread %>
-    <div class="border-t border-gray-200 dark:border-gray-700 px-6 py-4 bg-gray-50 dark:bg-gray-900" data-controller="keyboard-nav">
-      <div class="grid grid-cols-2 gap-4">
+    <div class="border-t border-gray-200 dark:border-gray-700 px-4 lg:px-6 py-4 bg-gray-50 dark:bg-gray-900" data-controller="keyboard-nav">
+      <div class="grid sm:grid-cols-2 gap-4">
         <div>
           <h3 class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">Thread</h3>
           <div class="flex gap-2">

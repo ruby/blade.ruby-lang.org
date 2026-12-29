@@ -1,13 +1,13 @@
 <% content_for :title, @list.name %>
 <% if @message %>
-  <%# The threads and the message scroll on their own in what the header leaves %>
-  <% content_for :body_class, 'h-dvh' %>
+  <%# The threads and the message scroll on their own in what the header leaves. Narrow screens only show the message, but the threads still update the header. %>
+  <% content_for :body_class, 'lg:h-dvh' %>
   <%# After moving between messages in a frame, Turbo caches them as the first one, and Back shows the wrong one %>
   <% turbo_exempts_page_from_cache %>
 <% end %>
 
-<div class="<%= 'grid grid-cols-4 grid-rows-1 gap-6 h-full' if @message %>" data-controller="message-list" data-action="turbo:before-stream-render->message-list#keepHeader" data-message-list-thread-outlet="[data-controller=thread]">
-  <div class="<%= 'col-span-1 overflow-y-auto' if @message %>">
+<div class="<%= 'lg:grid lg:grid-cols-3 xl:grid-cols-4 lg:grid-rows-1 lg:gap-6 lg:h-full' if @message %>" data-controller="message-list" data-action="turbo:before-stream-render->message-list#keepHeader" data-message-list-thread-outlet="[data-controller=thread]">
+  <div class="<%= 'hidden lg:block overflow-y-auto' if @message %>">
     <% if @message %>
       <% threads_path = list_path(@list, yyyymm: @yyyymm, page: @page) %>
       <%= turbo_frame_tag 'threads', src: threads_path, class: 'block @container space-y-3', target: 'message_content', data: {message_list_target: 'threads'} do %>
@@ -29,7 +29,7 @@
   </div>
 
   <% if @message %>
-    <div class="col-span-3 overflow-y-auto">
+    <div class="lg:col-span-2 xl:col-span-3 lg:overflow-y-auto">
       <%= turbo_frame_tag "message_content", class: "block" do %>
         <%= render @message %>
       <% end %>

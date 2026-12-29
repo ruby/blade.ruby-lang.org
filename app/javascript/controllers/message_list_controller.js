@@ -23,6 +23,8 @@ export default class extends Controller {
     }
 
     if (event.target.id === 'message_content') {
+      // The link may have been at the end of a long message
+      event.target.scrollIntoView()
       this.showOpenMessage() || this.loadThreadsOfOpenMessage()
     } else if (event.target.id === 'threads') {
       this.showOpenMessage()
