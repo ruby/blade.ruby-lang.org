@@ -16,6 +16,12 @@ class Message < ApplicationRecord
     terms.inject(all) { |messages, term| messages.where(arel_table[:body].matches("%#{sanitize_sql_like(term)}%")) }
   }
 
+  # The given messages, and all the replies below them.
+  scope :with_replies, ->(messages) {
+    with_recursive(messages_and_replies: [messages, Message.joins('inner join messages_and_replies on messages.parent_id = messages_and_replies.id')])
+      .joins('inner join messages_and_replies on messages_and_replies.id = messages.id')
+  }
+
   class << self
     def from_string(str)
       # There are a few hacks to import messages from blade.ruby-lang.org's
