@@ -2,7 +2,7 @@
 
 module MessageDecorator
   def from
-    super&.gsub(/@[a-zA-Z.\-]+/, '@...')
+    super&.gsub(/@[a-zA-Z0-9.\-]+/, '@...')
   end
 
   def published_date
