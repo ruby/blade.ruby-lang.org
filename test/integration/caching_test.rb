@@ -75,4 +75,19 @@ class CachingTest < ActionDispatch::IntegrationTest
     assert_select '.message-item', text: /2 messages/
     assert_select '[data-thread-target=icon]', count: 1
   end
+
+  test 'a month imported after the months were cached is shown' do
+    Rails.cache, cache = ActiveSupport::Cache::MemoryStore.new, Rails.cache
+    get '/ruby-dev'
+    Message.create!(list_id: 2, list_seq: 235, subject: 'Mail3', from: 'From3', body: 'Body3', published_at: '1997-08-01', yyyymm: 199708)
+
+    get '/ruby-dev', params: { yyyymm: 199708 }
+    assert_response :success
+    assert_select '.message-item', text: /Mail3/
+
+    get '/ruby-dev', params: { yyyymm: 199709 }
+    assert_redirected_to '/ruby-dev?yyyymm=199707'
+  ensure
+    Rails.cache = cache
+  end
 end

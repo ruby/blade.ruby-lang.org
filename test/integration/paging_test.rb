@@ -17,6 +17,12 @@ class PagingTest < ActionDispatch::IntegrationTest
     css_select('turbo-frame#threads .message-item').map { it['href'].split('/').last.to_i }
   end
 
+  # Loads the threads next to a message, like Turbo does.
+  def load_threads
+    get css_select('turbo-frame#threads').first['src'], headers: { 'Turbo-Frame' => 'threads' }
+    assert_response :success
+  end
+
   test 'a month shows 50 threads per page' do
     get '/ruby-talk', params: { yyyymm: 200608 }
     assert_equal (1..50).to_a, sidebar
@@ -40,25 +46,31 @@ class PagingTest < ActionDispatch::IntegrationTest
     get '/ruby-talk/1'
     assert_select 'turbo-frame#message_content', count: 1
     assert_select 'turbo-frame#threads[target=message_content]'
-    assert_select 'nav a[rel=next][data-turbo-frame=threads]'
 
-    get '/ruby-talk', params: { yyyymm: 200608 }, headers: { 'Turbo-Frame' => 'threads' }
+    load_threads
     assert_select 'nav a[rel=next][data-turbo-frame=threads]'
   end
 
   test 'a message opens the page with its thread' do
     { 1 => 1, 50 => 1, 51 => 2, 100 => 2, 101 => 3 }.each do |list_seq, page|
       get "/ruby-talk/#{list_seq}"
+      load_threads
       assert_select 'nav', text: /page #{page} of 3/
-      assert_select '.message-selected', count: 1
       assert_includes sidebar, list_seq
     end
   end
 
   test 'a reply from a later month opens the page where its thread started' do
     get "/ruby-talk/#{@reply.list_seq}"
+    load_threads
     assert_select 'nav', text: %r{2006/8, page 2 of 3}
-    assert_select ".message-selected[href='/ruby-talk/#{@reply.list_seq}']"
+    assert_includes sidebar, @reply.list_seq
+  end
+
+  test 'a message page links to its threads instead of having them' do
+    get '/ruby-talk/101'
+    assert_empty sidebar
+    assert_select "#threads a[href='/ruby-talk?page=3&yyyymm=200608'][data-turbo-frame=_top]", text: 'Threads in 2006/8'
   end
 
   test 'a message in a Turbo Frame tells where its thread is' do
