@@ -119,9 +119,10 @@ class MessagesController < ApplicationController
   end
 
   def compose_tree(messages)
+    messages_by_id = messages.index_by(&:id)
     [].tap do |ret|
       messages.each do |m|
-        if m.parent_id && (parent = messages.detect { it.id == m.parent_id })
+        if m.parent_id && (parent = messages_by_id[m.parent_id])
           (parent.children ||= []) << m
         else
           ret << m
