@@ -12,26 +12,22 @@ class MessagesController < ApplicationController
   rescue_from(ActiveRecord::RangeError) { head :not_found }
 
   # GET /ruby-dev
-  def index(list_name: nil, yyyymm: nil, q: nil, page: nil)
+  def index(list_name:, yyyymm: nil, q: nil, page: nil)
     yyyymm = yyyymm&.to_i
-    if list_name
-      @list = List.find_by_name list_name
+    @list = List.find_by_name list_name
 
-      # HTTP caching for non-search requests
-      if q.blank?
-        expires_in 1.day, public: true
-        latest = Message.where(list_id: @list, yyyymm: yyyymm || Message.where(list_id: @list).maximum(:yyyymm)).maximum(:updated_at)
-        return unless stale?(etag: [@list.id, yyyymm, latest], last_modified: latest)
-      end
+    # HTTP caching for non-search requests
+    if q.blank?
+      expires_in 1.day, public: true
+      latest = Message.where(list_id: @list, yyyymm: yyyymm || Message.where(list_id: @list).maximum(:yyyymm)).maximum(:updated_at)
+      return unless stale?(etag: [@list.id, yyyymm, latest], last_modified: latest)
+    end
 
-      if q.blank?
-        render_threads yyyymm: yyyymm, page: page
-      else
-        search q, lists: [@list], page: page
-        render :search_all
-      end
+    if q.blank?
+      render_threads yyyymm: yyyymm, page: page
     else
-      redirect_to List.find_by_name('ruby-core')
+      search q, lists: [@list], page: page
+      render :search_all
     end
   end
 
