@@ -1,19 +1,19 @@
 class List
   include ActiveModel::Model
 
-  def initialize(id, name, label)
-    @id, @name, @label = id, name, label
+  def initialize(id, name, description)
+    @id, @name, @description = id, name, description
     nil # rubocop:disable Lint/Void
   end
 
-  attr_reader :id, :name, :label
+  attr_reader :id, :name, :description
 
   # Ordered by the established dates. ruby-list was started in 1995.
   LISTS = [
-    List.new(1, 'ruby-list', 'ruby-list (For Ruby users, JA)'),
-    List.new(2, 'ruby-dev', 'ruby-dev (For Ruby developers, JA)'),
-    List.new(3, 'ruby-core', 'ruby-core (For Ruby developers, EN)'),
-    List.new(4, 'ruby-talk', 'ruby-talk (For Ruby users, EN)')
+    List.new(1, 'ruby-list', 'For Ruby users, JA'),
+    List.new(2, 'ruby-dev', 'For Ruby developers, JA'),
+    List.new(3, 'ruby-core', 'For Ruby developers, EN'),
+    List.new(4, 'ruby-talk', 'For Ruby users, EN')
   ]
 
   class << self
@@ -30,6 +30,10 @@ class List
     def all
       List::LISTS
     end
+  end
+
+  def label
+    "#{name} (#{description})"
   end
 
   def to_param

@@ -6,6 +6,7 @@ class HomeTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select 'dt', text: 'ruby-core'
+    assert_select 'dd', text: 'For Ruby developers, EN'
     assert_select 'a, form, script, img, link', count: 0
     assert_nil response.headers['Set-Cookie']
   end
