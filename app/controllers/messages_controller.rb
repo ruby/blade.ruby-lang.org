@@ -1,11 +1,22 @@
 class MessagesController < ApplicationController
   PER_PAGE = 50
 
+  # Turbo Frame requests get a page without the layout. The other two are what
+  # Rails sets itself, but only on responses with a body, not on 304s.
+  before_action { response.headers['Vary'] = 'Accept, X-Requested-With, Turbo-Frame' }
+
   # GET /ruby-dev
   def index(list_name: nil, yyyymm: nil, q: nil)
     yyyymm = yyyymm&.to_i
     if list_name
       @list = List.find_by_name list_name
+
+      # HTTP caching for non-search requests
+      if q.blank?
+        expires_in 1.day, public: true
+        latest = Message.where(list_id: @list, yyyymm: yyyymm || Message.where(list_id: @list).maximum(:yyyymm)).maximum(:updated_at)
+        return unless stale?(etag: [@list.id, yyyymm, latest], last_modified: latest)
+      end
 
       render_threads yyyymm: yyyymm, q: q
     else
@@ -26,6 +37,10 @@ class MessagesController < ApplicationController
   def show(list_name:, list_seq:)
     @list = List.find_by_name(list_name)
     @message = Message.find_by!(list_id: @list, list_seq: list_seq)
+
+    # HTTP caching - messages are immutable after import
+    expires_in 1.day, public: true
+    return unless stale?(@message)
 
     # Calculate navigation links
     calculate_navigation_links
