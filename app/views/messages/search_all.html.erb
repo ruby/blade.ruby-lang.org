@@ -20,12 +20,12 @@
           <%= link_to without_list_prefix(message.subject), [message.list, message], class: "text-gray-900 dark:text-gray-100 hover:text-red-600 dark:hover:text-red-400 transition-colors" %>
         </h3>
         <div class="text-sm text-gray-600 dark:text-gray-400 line-clamp-3">
-          <%= search_snippet(message.body, params[:q]) %>
+          <%= search_snippet(message.body, @query.terms) %>
         </div>
       </div>
     <% end %>
   </div>
-<% elsif params[:q].present? %>
+<% elsif params[:q].present? && !notice %>
   <div class="text-center py-12 text-gray-500 dark:text-gray-400">
     <svg class="w-16 h-16 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>

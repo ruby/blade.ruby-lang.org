@@ -19,6 +19,11 @@ class Message < ApplicationRecord
 
   attr_accessor :children
 
+  # Messages whose body contains all the terms, ignoring case.
+  scope :containing, ->(terms) {
+    terms.inject(all) { |messages, term| messages.where(arel_table[:body].matches("%#{sanitize_sql_like(term)}%")) }
+  }
+
   class << self
     def from_mail(mail, list, list_seq)
       new.from_mail(mail, list, list_seq)
