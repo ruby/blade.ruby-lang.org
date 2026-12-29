@@ -29,4 +29,13 @@ class CachingTest < ActionDispatch::IntegrationTest
       end
     end
   end
+
+  test 'cached pages set no cookies' do
+    %w[/ruby-dev /ruby-dev/234].each do |path|
+      get path
+      assert_response :success
+      assert_includes response.headers['Cache-Control'], 'public'
+      assert_nil response.headers['Set-Cookie']
+    end
+  end
 end
