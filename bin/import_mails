@@ -2,8 +2,6 @@
 
 require 'pp'
 require 'optparse'
-require 'mail'
-require 'mail/encodings/x_gzip64'
 
 BASE_DIR = Rails.root.join('tmp')
 
@@ -17,43 +15,18 @@ end.parse!(into: params)
 
 list = List.find_by_name(params[:list])
 
-errors = []
-
 Rails.logger.level = Logger::INFO
 
-# Without a transaction around the loop, a message that fails doesn't undo the others.
-(params[:from]..params[:to]).each do |seq|
-  begin
-    if params[:local]
-      filepath = BASE_DIR.join(list.name, seq.to_s)
-      unless filepath.exist?
-        p "#{list.name}:#{seq} doesn't exist"
-        next
-      end
+s3_client = Aws::S3::Client.new(region: MailImporter::BUCKET_REGION) unless params[:local]
 
-      str = File.binread filepath
-      if str.blank?
-        p "#{list.name}:#{seq} is empty"
-        next
-      end
+errors = MailImporter.new(list).import(params[:from]..params[:to]) do |seq|
+  p seq if seq % 10 == 0
 
-      mail = Mail.read_from_string str
-      message = Message.from_mail mail, list, seq
-    else
-      message = Message.from_s3(list, seq)
-    end
-
-    p seq if seq % 10 == 0
-    message.save! if message
-  rescue ActiveRecord::RecordNotUnique
-    STDERR.puts("#{list.name}:#{seq} already exists in Postgres")
-  rescue Message::PartialSkipped
-    STDERR.puts("#{list.name}:#{seq} skipping partial")
-  rescue Message::PartialSaved
-    # do nothing
-  rescue StandardError => e
-    errors << [seq, e]
-    STDERR.puts("failed to import #{list.name}:#{seq}: #{e}")
+  if params[:local]
+    path = BASE_DIR.join(list.name, seq.to_s)
+    path.binread if path.exist?
+  else
+    MailImporter.fetch_from_s3(list, seq, s3_client)
   end
 end
 
