@@ -24,6 +24,8 @@ gem 'action_args'
 
 gem 'active_decorator'
 
+gem 'kaminari'
+
 
 gem "bootsnap", require: false
 
