@@ -1,6 +1,6 @@
 <%
   # Next to a message, only the threads change. Only that page requests them as a frame.
-  frame = @message || turbo_frame_request? ? 'threads' : '_top'
+  frame = turbo_frame_request? ? 'threads' : '_top'
   link_class = 'px-3 py-1 rounded bg-gray-100 dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors'
   disabled_class = 'px-3 py-1 rounded bg-gray-100 dark:bg-gray-900 text-gray-400 dark:text-gray-600'
 %>

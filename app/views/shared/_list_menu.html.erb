@@ -1,6 +1,6 @@
 <%# Switching lists keeps the month, to see what was going on at the same time %>
 <% current = @list unless @searched_lists %>
-<details id="list_menu" class="relative self-start md:self-auto" data-controller="menu" data-action="click@window->menu#closeOutside keydown.esc@window->menu#close">
+<details id="list_menu" data-yyyymm="<%= @yyyymm %>" class="relative self-start md:self-auto" data-controller="menu" data-action="click@window->menu#closeOutside keydown.esc@window->menu#close">
   <summary class="flex items-center gap-2 text-gray-900 dark:text-gray-100 hover:text-red-600 dark:hover:text-red-400 whitespace-nowrap cursor-pointer select-none transition-colors">
     <h1 class="text-xl font-bold"><%= current&.name || 'Mailing lists' %></h1>
     <span aria-hidden="true" class="text-sm">&#9662;</span>

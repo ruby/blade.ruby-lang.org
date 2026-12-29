@@ -2,20 +2,29 @@
 <% if @message %>
   <%# The threads and the message scroll on their own in what the header leaves %>
   <% content_for :body_class, 'h-dvh' %>
+  <%# After moving between messages in a frame, Turbo caches them as the first one, and Back shows the wrong one %>
+  <% turbo_exempts_page_from_cache %>
 <% end %>
 
-<div class="<%= 'grid grid-cols-4 grid-rows-1 gap-6 h-full' if @message %>" data-controller="message-list" data-message-list-thread-outlet="[data-controller=thread]">
+<div class="<%= 'grid grid-cols-4 grid-rows-1 gap-6 h-full' if @message %>" data-controller="message-list" data-action="turbo:before-stream-render->message-list#keepHeader" data-message-list-thread-outlet="[data-controller=thread]">
   <div class="<%= 'col-span-1 overflow-y-auto' if @message %>">
-    <%= turbo_frame_tag 'threads', class: 'block @container space-y-3', target: @message ? 'message_content' : '_top', data: {message_list_target: 'threads'} do %>
-      <%# The header is outside of the frame, but shows the month of the threads %>
-      <% if turbo_frame_request? %>
-        <%= turbo_stream.replace 'yyyymm_selector', partial: 'shared/yyyymm_selector' %>
-        <%= turbo_stream.replace 'list_menu', partial: 'shared/list_menu' %>
+    <% if @message %>
+      <% threads_path = list_path(@list, yyyymm: @yyyymm, page: @page) %>
+      <%= turbo_frame_tag 'threads', src: threads_path, class: 'block @container space-y-3', target: 'message_content', data: {message_list_target: 'threads'} do %>
+        <%= link_to "Threads in #{@yyyymm.divmod(100).join('/')}", threads_path, class: 'text-sm font-medium text-red-700 dark:text-red-400', data: {turbo_frame: '_top'} %>
       <% end %>
-      <%= render 'pager', threads: @threads if @threads.total_pages > 1 %>
-      <div class="rounded-lg shadow-md border border-gray-200 dark:border-gray-700 overflow-hidden">
-        <%= render partial: 'thread', collection: @messages, as: :message, locals: {list: @list, depth: 0} %>
-      </div>
+    <% else %>
+      <%= turbo_frame_tag 'threads', class: 'block @container space-y-3', target: '_top', data: {message_list_target: 'threads'} do %>
+        <%# The header is outside of the frame, but shows the month of the threads %>
+        <% if turbo_frame_request? %>
+          <%= turbo_stream.replace 'yyyymm_selector', partial: 'shared/yyyymm_selector' %>
+          <%= turbo_stream.replace 'list_menu', partial: 'shared/list_menu' %>
+        <% end %>
+        <%= render 'pager', threads: @threads if @threads.total_pages > 1 %>
+        <div class="rounded-lg shadow-md border border-gray-200 dark:border-gray-700 overflow-hidden">
+          <%= render partial: 'thread', collection: @messages, as: :message, locals: {list: @list, depth: 0} %>
+        </div>
+      <% end %>
     <% end %>
   </div>
 
