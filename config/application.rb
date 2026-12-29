@@ -23,5 +23,7 @@ module BladeRubyLangOrg
     #
     # config.time_zone = "Central Time (US & Canada)"
     # config.eager_load_paths << Rails.root.join("extras")
+
+    config.middleware.insert_before Rack::ConditionalGet, Rack::Deflater, include: %w[text/html text/plain]
   end
 end

@@ -21,11 +21,11 @@ class CachingTest < ActionDispatch::IntegrationTest
       [{}, { 'Turbo-Frame' => 'message_content' }].each do |headers|
         get path, headers: headers
         assert_response :success
-        assert_includes response.headers['Vary'].split(', '), 'Turbo-Frame'
+        assert_includes response.headers['Vary'].split(/,\s*/), 'Turbo-Frame'
 
         get path, headers: headers.merge('If-None-Match' => response.headers['ETag'])
         assert_response :not_modified
-        assert_includes response.headers['Vary'].split(', '), 'Turbo-Frame'
+        assert_includes response.headers['Vary'].split(/,\s*/), 'Turbo-Frame'
       end
     end
   end
