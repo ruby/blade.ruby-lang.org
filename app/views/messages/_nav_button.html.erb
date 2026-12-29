@@ -1,0 +1,22 @@
+<%# A link to another message, or a disabled button without list_seq %>
+<%
+  base_class = 'inline-flex items-center gap-1 px-3 py-2 text-sm font-medium rounded bg-gray-100 dark:bg-gray-800'
+  content = capture do
+%>
+  <% if direction == :previous %>
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+    </svg>
+    Prev
+  <% else %>
+    Next
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+    </svg>
+  <% end %>
+<% end %>
+<% if list_seq %>
+  <%= link_to content, list_message_path(list, list_seq), class: "#{base_class} text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors", data: {turbo_frame: 'message_content', turbo_action: 'advance', nav: nav} %>
+<% else %>
+  <span class="<%= base_class %> text-gray-400 dark:text-gray-600 cursor-not-allowed"><%= content %></span>
+<% end %>
