@@ -35,6 +35,18 @@ To run the tests and the linter:
 % bin/rubocop
 ```
 
+### Icons
+
+`app/assets/images/icons.svg` is generated from the
+[Heroicons](https://v1.heroicons.com) npm package. To add an icon, add its name
+to `icons/build.js`, and commit the new file. Only this needs Node.js:
+
+```
+% cd icons
+% npm ci
+% npm run build
+```
+
 ## Heroku
 
 The app runs in the `ruby-core` team.
