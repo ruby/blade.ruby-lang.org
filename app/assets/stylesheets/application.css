@@ -23,3 +23,17 @@
         background-color: oklch(40% 0.08 247.839) !important;
     }
 }
+
+/* On narrow screens, the threads are below the message. Only show the one it is in, unfolded. */
+@media not all and (min-width: 64rem) {
+    .beside-message nav,
+    .beside-message [data-thread-target=icon],
+    .beside-message #threads > div:not(:has(.message-selected)),
+    .beside-message #threads > div > .thread-message:not(:has(.message-selected)) {
+        display: none;
+    }
+
+    .beside-message [data-thread-target=children] {
+        display: block;
+    }
+}
