@@ -1,67 +1,42 @@
-<div class="thread-message" style="margin-left: <%= depth * 6 %>px;" <% if (depth == 0) && message.children&.any? %>data-controller="thread"<% end %>>
+<%# A row is one line where the threads have the page to themselves, and two next to a message or on phones %>
+<% root = depth == 0 %>
+<%# Replies are nested, so each level adds to the indent. Stop before long threads run out of space. %>
+<div class="thread-message <%= 'bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 last:border-b-0' if root %> <%= 'ml-3' if depth.between?(1, 8) %>" <% if root && message.children&.any? %>data-controller="thread"<% end %>>
   <% selected = defined?(@message) && @message&.id == message.id %>
-  <% if depth == 0 %>
-    <% count = message.count_recursively %>
-    <% cache [message, selected, count] do %>
-      <%= link_to [list, message], class: "message-item block bg-white dark:bg-gray-800 rounded-lg shadow-md border border-gray-200 dark:border-gray-700 overflow-hidden hover:shadow-lg transition-shadow#{' message-selected' if selected}", data: {turbo_frame: 'message_content', turbo_action: 'advance', action: 'click->message-list#select'} do %>
-        <div class="p-5">
-          <div class="flex items-start justify-between gap-4">
-            <div class="flex-1 min-w-0">
-              <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100 hover:text-red-600 dark:hover:text-red-400 transition-colors mb-2">
-                <% if message.children&.any? %>
-                  <svg class="w-4 h-4 inline-block transition-transform cursor-pointer" data-thread-target="icon" data-action="click->thread#toggle" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-                  </svg>
-                <% end %>
-                <span class="px-0.5">[#<%= message.list_seq %>] <%= without_list_prefix(message.subject) %></span>
-                <span class="text-sm text-gray-500 dark:text-gray-400 font-normal ml-2">— <%= message.from %></span>
-              </h2>
-              <% if message.body.present? %>
-                <p class="text-sm text-gray-600 dark:text-gray-400 mb-2 line-clamp-1"><%= message.first_line %></p>
-              <% end %>
-              <div class="flex items-center gap-3 text-sm text-gray-600 dark:text-gray-400">
-                <span class="inline-flex items-center gap-1">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path>
-                  </svg>
-                  <%= count %> <%= count == 1 ? 'message' : 'messages' %>
-                </span>
-                <span class="inline-flex items-center gap-1">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                  </svg>
-                  <%= message.published_date %>
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      <% end %>
-    <% end %>
-  <% else %>
-    <% cache [message, selected] do %>
-      <%= link_to [list, message], class: "message-item block py-2 border-l-2 border-gray-200 dark:border-gray-700 pl-4 hover:border-red-400 dark:hover:border-red-500 transition-colors#{' message-selected' if selected}", data: {turbo_frame: 'message_content', turbo_action: 'advance', action: 'click->message-list#select'} do %>
-        <div class="flex items-start gap-2 text-sm">
-          <svg class="w-4 h-4 text-gray-400 dark:text-gray-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path>
-          </svg>
-          <div class="flex-1 min-w-0">
-            <span class="text-gray-900 dark:text-gray-100 hover:text-red-600 dark:hover:text-red-400 transition-colors">
-              <span class="px-0.5">[#<%= message.list_seq %>] <%= without_list_prefix(message.subject) %></span>
-            </span>
-            <span class="text-gray-500 dark:text-gray-400">— <%= message.from %></span>
-            <span class="text-gray-500 dark:text-gray-400 ml-2"><%= message.published_date %></span>
-            <% if message.body.present? %>
-              <p class="text-xs text-gray-500 dark:text-gray-400 mt-1 line-clamp-1"><%= message.first_line %></p>
-            <% end %>
-          </div>
-        </div>
-      <% end %>
+  <% count = message.count_recursively if root %>
+  <% cache [message, selected, count] do %>
+    <%= link_to [list, message], class: "message-item relative block px-3 py-2 @3xl:flex @3xl:items-center @3xl:gap-6 text-sm text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors#{' message-selected' if selected}", data: {turbo_action: 'advance', action: 'click->message-list#select'} do %>
+      <div class="flex flex-1 min-w-0">
+        <span class="flex-shrink-0 w-6">
+          <% if !root %>
+            <svg aria-hidden="true" class="w-4 h-4 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path>
+            </svg>
+          <% elsif message.children&.any? %>
+            <svg class="w-6 h-6 -ml-1 -my-0.5 p-1 rounded transition-transform cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600" data-thread-target="icon" data-action="click->thread#toggle:prevent" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+            </svg>
+          <% end %>
+        </span>
+        <span class="line-clamp-2 @3xl:line-clamp-1 break-words text-gray-900 dark:text-gray-100 <%= 'font-semibold' if root %>"><%= without_list_prefix(message.subject).presence || '(no subject)' %></span>
+      </div>
+      <div class="flex gap-3 @3xl:gap-6 pl-6 @3xl:pl-0 text-xs @3xl:text-sm whitespace-nowrap">
+        <span class="flex-1 @3xl:flex-none @3xl:w-56 truncate"><%= message.from %></span>
+        <span class="@3xl:w-24 @3xl:text-right">
+          <% if root %>
+            <svg aria-hidden="true" class="w-3.5 h-3.5 inline-block @3xl:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path>
+            </svg>
+            <%= count %><span class="sr-only @3xl:not-sr-only"> <%= 'message'.pluralize(count) %></span>
+          <% end %>
+        </span>
+        <span class="tabular-nums"><%= message.published_date %></span>
+      </div>
     <% end %>
   <% end %>
 
   <% if message.children&.any? %>
-    <div class="mt-2" <% if depth == 0 %>data-thread-target="children"<% end %>>
+    <div <% if root %>data-thread-target="children"<% end %>>
       <%= render partial: 'thread', collection: message.children, as: :message, locals: {list: list, depth: depth + 1} %>
     </div>
   <% end %>

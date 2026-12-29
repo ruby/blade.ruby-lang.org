@@ -7,7 +7,8 @@ export default class extends Controller {
     // Scroll to selected message on page load, with a delay to ensure threads are expanded
     setTimeout(() => {
       const selected = this.element.querySelector('.message-selected')
-      if (selected) {
+      // Without an open message, this is a list that Turbo restored along with its scroll position
+      if (selected && this.element.querySelector('[data-list-seq]')) {
         selected.scrollIntoView({behavior: 'smooth', block: 'center'})
       }
     }, 100)
@@ -65,6 +66,9 @@ export default class extends Controller {
   }
 
   select(event) {
+    // The arrow in the link only unfolds the thread
+    if (event.defaultPrevented) return
+
     this.selectMessage(event.currentTarget)
   }
 

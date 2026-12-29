@@ -1,16 +1,18 @@
 <%
+  # Next to a message, only the threads change. Only that page requests them as a frame.
+  frame = @message || turbo_frame_request? ? 'threads' : '_top'
   link_class = 'px-3 py-1 rounded bg-gray-100 dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors'
   disabled_class = 'px-3 py-1 rounded bg-gray-100 dark:bg-gray-900 text-gray-400 dark:text-gray-600'
 %>
 <nav aria-label="Threads" class="sticky top-0 z-10 flex items-center justify-between p-2 text-sm font-medium rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400">
   <% if threads.prev_page %>
-    <%= link_to 'Older', list_path(@list, yyyymm: @yyyymm, page: threads.prev_page), rel: 'prev', class: link_class %>
+    <%= link_to 'Older', list_path(@list, yyyymm: @yyyymm, page: threads.prev_page), rel: 'prev', class: link_class, data: {turbo_frame: frame} %>
   <% else %>
     <span class="<%= disabled_class %>">Older</span>
   <% end %>
   <span><%= @yyyymm.divmod(100).join('/') %>, page <%= threads.current_page %> of <%= threads.total_pages %></span>
   <% if threads.next_page %>
-    <%= link_to 'Newer', list_path(@list, yyyymm: @yyyymm, page: threads.next_page), rel: 'next', class: link_class %>
+    <%= link_to 'Newer', list_path(@list, yyyymm: @yyyymm, page: threads.next_page), rel: 'next', class: link_class, data: {turbo_frame: frame} %>
   <% else %>
     <span class="<%= disabled_class %>">Newer</span>
   <% end %>
