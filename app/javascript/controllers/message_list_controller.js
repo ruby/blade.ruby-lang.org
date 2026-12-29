@@ -1,6 +1,8 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
+  static targets = ["threads"]
+
   connect() {
     // Scroll to selected message on page load, with a delay to ensure threads are expanded
     setTimeout(() => {
@@ -11,17 +13,22 @@ export default class extends Controller {
     }, 100)
 
     // Listen for turbo frame loads to update selection
-    document.addEventListener('turbo:frame-load', this.handleFrameLoad.bind(this))
+    this.handleFrameLoad = this.handleFrameLoad.bind(this)
+    document.addEventListener('turbo:frame-load', this.handleFrameLoad)
   }
 
   disconnect() {
-    document.removeEventListener('turbo:frame-load', this.handleFrameLoad.bind(this))
+    document.removeEventListener('turbo:frame-load', this.handleFrameLoad)
   }
 
   handleFrameLoad(event) {
-    if (event.target.id === 'message_content') {
-      // Extract list_seq from the loaded message
-      const messageElement = event.target.querySelector('[data-list-seq]')
+    if (event.target.id === 'threads') {
+      event.target.parentElement.scrollTop = 0
+    }
+
+    if (event.target.id === 'message_content' || event.target.id === 'threads') {
+      // Extract list_seq from the open message
+      const messageElement = this.element.querySelector('[data-list-seq]')
       if (messageElement) {
         const listSeq = messageElement.dataset.listSeq
         // Find corresponding link in the left pane by matching the URL ending
@@ -49,6 +56,9 @@ export default class extends Controller {
           this.selectMessage(messageItem)
           // Scroll to the selected message
           messageItem.scrollIntoView({behavior: 'smooth', block: 'center'})
+        } else if (event.target.id === 'message_content' && this.hasThreadsTarget) {
+          // The message is on another page of threads
+          this.threadsTarget.src = messageElement.dataset.threadsUrl
         }
       }
     }

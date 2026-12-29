@@ -9,7 +9,7 @@ class MessagesController < ApplicationController
   before_action { response.headers['Vary'] = 'Accept, X-Requested-With, Turbo-Frame' }
 
   # GET /ruby-dev
-  def index(list_name: nil, yyyymm: nil, q: nil)
+  def index(list_name: nil, yyyymm: nil, q: nil, page: nil)
     yyyymm = yyyymm&.to_i
     if list_name
       @list = List.find_by_name list_name
@@ -22,7 +22,7 @@ class MessagesController < ApplicationController
       end
 
       if q.blank?
-        render_threads yyyymm: yyyymm
+        render_threads yyyymm: yyyymm, page: page
       else
         @messages = []
         search(q) { load_found_threads }
@@ -50,10 +50,14 @@ class MessagesController < ApplicationController
     # Calculate navigation links
     calculate_navigation_links
 
+    # A reply may have been sent in a later month than its thread started.
+    @yyyymm = @thread_root.yyyymm
+    @page = month_threads.where('id < ?', @thread_root.id).count / PER_PAGE + 1
+
     # If this is a turbo frame request, just render the message
     return if turbo_frame_request?
 
-    render_threads yyyymm: @message.yyyymm
+    render_threads yyyymm: @yyyymm, page: @page
   end
 
   private
@@ -65,6 +69,7 @@ class MessagesController < ApplicationController
       root = Message.find(root.parent_id) while root.parent_id
       root.id
     end
+    @thread_root = Message.find(root_id)
 
     # Find previous/next thread (root messages)
     @prev_thread_seq = Message.where(list_id: @list, parent_id: nil).where('id < ?', root_id).order(id: :desc).pick(:list_seq)
@@ -86,14 +91,20 @@ class MessagesController < ApplicationController
     @next_message_in_thread_seq = thread_messages[current_index + 1]&.last if current_index
   end
 
-  def render_threads(yyyymm: nil)
+  def month_threads
+    Message.where(list_id: @list, parent_id: nil, yyyymm: @yyyymm).order(:id)
+  end
+
+  def render_threads(yyyymm: nil, page: nil)
     # Cache YYYYMM list per mailing list
     @yyyymms = Rails.cache.fetch("list:#{@list.id}:yyyymms") do
       Message.distinct.where(list_id: @list, parent_id: nil).order('yyyymm').pluck('yyyymm')
     end
     @yyyymm = yyyymm || @yyyymms.last
 
-    @messages = load_threads(Message.where(list_id: @list, parent_id: nil, yyyymm: @yyyymm).order(:id))
+    @threads = month_threads.page(page).per(PER_PAGE)
+    @threads = @threads.page(@threads.total_pages).per(PER_PAGE) if @threads.out_of_range?
+    @messages = load_threads(@threads)
 
     render :index
   end
