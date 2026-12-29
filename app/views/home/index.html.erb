@@ -18,7 +18,7 @@
     <dl>
       <% List.all.each do |list| %>
         <dt><%= list.name %></dt>
-        <dd><%= list.label[/\((.+)\)/, 1] %></dd>
+        <dd><%= list.description %></dd>
       <% end %>
     </dl>
     <p>Each message has its own address, made of the name of the list and the number of the message, such as <code>/ruby-core/1</code>.</p>

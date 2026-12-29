@@ -8,23 +8,21 @@ export default class extends Controller {
     // Initially hide children unless one is selected, or the thread was open in a page that Turbo restored
     if (this.hasChildrenTarget) {
       const restored = this.hasIconTarget && this.iconTarget.classList.contains("rotate-90")
-      const open = restored || this.childrenTarget.querySelector('.message-selected') !== null
-
-      this.childrenTarget.classList.toggle("hidden", !open)
-      if (this.hasIconTarget) {
-        this.iconTarget.classList.toggle("rotate-90", open)
-      }
+      this.setOpen(restored || this.childrenTarget.querySelector('.message-selected') !== null)
     }
   }
 
-  toggle() {
-    if (this.hasChildrenTarget) {
-      this.childrenTarget.classList.toggle("hidden")
+  // Unfolds the thread if the element is in one of its replies
+  reveal(element) {
+    if (this.hasChildrenTarget && this.childrenTarget.contains(element)) this.setOpen(true)
+  }
 
-      // Rotate the icon
-      if (this.hasIconTarget) {
-        this.iconTarget.classList.toggle("rotate-90")
-      }
-    }
+  toggle() {
+    if (this.hasChildrenTarget) this.setOpen(this.childrenTarget.classList.contains("hidden"))
+  }
+
+  setOpen(open) {
+    this.childrenTarget.classList.toggle("hidden", !open)
+    if (this.hasIconTarget) this.iconTarget.classList.toggle("rotate-90", open)
   }
 }

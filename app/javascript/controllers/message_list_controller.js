@@ -2,6 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
   static targets = ["threads"]
+  static outlets = ["thread"]
 
   connect() {
     // Scroll to selected message on page load, with a delay to ensure threads are expanded
@@ -37,23 +38,7 @@ export default class extends Controller {
         if (correspondingLink) {
           const messageItem = correspondingLink.closest('.message-item')
 
-          // Check if this message is inside a collapsed thread
-          const threadMessage = correspondingLink.closest('.thread-message')
-          if (threadMessage) {
-            const parentThreadMessage = threadMessage.parentElement.closest('[data-controller="thread"]')
-            if (parentThreadMessage) {
-              // Find the children container and expand it
-              const childrenContainer = parentThreadMessage.querySelector('[data-thread-target="children"]')
-              const icon = parentThreadMessage.querySelector('[data-thread-target="icon"]')
-              if (childrenContainer && childrenContainer.classList.contains('hidden')) {
-                childrenContainer.classList.remove('hidden')
-                if (icon) {
-                  icon.classList.add('rotate-90')
-                }
-              }
-            }
-          }
-
+          this.threadOutlets.forEach(thread => thread.reveal(messageItem))
           this.selectMessage(messageItem)
           // Scroll to the selected message
           messageItem.scrollIntoView({behavior: 'smooth', block: 'center'})

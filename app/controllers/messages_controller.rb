@@ -58,12 +58,11 @@ class MessagesController < ApplicationController
     expires_in 1.day, public: true
     return unless stale?(@message, template: turbo_frame_request? ? 'messages/show' : 'messages/index')
 
-    # Calculate navigation links
-    calculate_navigation_links
+    @thread = MessageThread.new(@message)
 
     # A reply may have been sent in a later month than its thread started.
-    @yyyymm = @thread_root.yyyymm
-    @page = month_threads.where('id < ?', @thread_root.id).count / PER_PAGE + 1
+    @yyyymm = @thread.root.yyyymm
+    @page = month_threads.where('id < ?', @thread.root.id).count / PER_PAGE + 1
 
     # If this is a turbo frame request, just render the message
     return if turbo_frame_request?
@@ -72,35 +71,6 @@ class MessagesController < ApplicationController
   end
 
   private
-
-  def calculate_navigation_links
-    # Find root of current thread (cached)
-    root_id = Rails.cache.fetch("message:#{@message.id}:root_id") do
-      root = @message
-      root = Message.find(root.parent_id) while root.parent_id
-      root.id
-    end
-    @thread_root = Message.find(root_id)
-
-    # Find previous/next thread (root messages)
-    @prev_thread_seq = Message.where(list_id: @list, parent_id: nil).where('id < ?', root_id).order(id: :desc).pick(:list_seq)
-    @next_thread_seq = Message.where(list_id: @list, parent_id: nil).where('id > ?', root_id).order(:id).pick(:list_seq)
-
-    # Get all messages in this thread (cached)
-    thread_messages = Rails.cache.fetch("thread:#{root_id}:messages") do
-      Message.with_recursive(
-        thread_msgs: [
-          Message.where(id: root_id),
-          Message.joins('inner join thread_msgs on messages.parent_id = thread_msgs.id')
-        ]
-      ).joins('inner join thread_msgs on thread_msgs.id = messages.id').order(:id).pluck(:id, :list_seq)
-    end
-
-    # Find previous/next message in thread
-    current_index = thread_messages.index {|(id, _)| id == @message.id }
-    @prev_message_in_thread_seq = thread_messages[current_index - 1]&.last if current_index && current_index > 0
-    @next_message_in_thread_seq = thread_messages[current_index + 1]&.last if current_index
-  end
 
   # The months with threads in this list, cached
   def yyyymms
@@ -124,16 +94,9 @@ class MessagesController < ApplicationController
 
     @threads = month_threads.page(page).per(PER_PAGE)
     @threads = @threads.page(@threads.total_pages).per(PER_PAGE) if @threads.out_of_range?
-    @messages = load_threads(@threads)
+    @messages = MessageThread.load(@threads)
 
     render :index
-  end
-
-  def load_threads(roots)
-    messages = Message.with_recursive(parent_and_children: [roots, Message.joins('inner join parent_and_children on messages.parent_id = parent_and_children.id')])
-      .joins('inner join parent_and_children on parent_and_children.id = messages.id')
-
-    compose_tree(messages)
   end
 
   # Finds the newest messages, or tells the user why it can't.
@@ -152,19 +115,5 @@ class MessagesController < ApplicationController
     end
   rescue ActiveRecord::QueryCanceled
     flash.now[:notice] = 'The search took too long. Please add another word, or use a less common one.'
-  end
-
-  def compose_tree(messages)
-    messages_by_id = messages.index_by(&:id)
-    [].tap do |ret|
-      messages.each do |m|
-        if m.parent_id && (parent = messages_by_id[m.parent_id])
-          (parent.children ||= []) << m
-        else
-          ret << m
-        end
-      end
-      ret.sort_by!(&:id)
-    end
   end
 end
