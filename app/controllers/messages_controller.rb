@@ -1,6 +1,9 @@
 class MessagesController < ApplicationController
   PER_PAGE = 50
 
+  # Common words match too many messages to sort in a reasonable time.
+  class_attribute :search_timeout, default: 5.seconds
+
   # Turbo Frame requests get a page without the layout. The other two are what
   # Rails sets itself, but only on responses with a body, not on 304s.
   before_action { response.headers['Vary'] = 'Accept, X-Requested-With, Turbo-Frame' }
@@ -18,7 +21,12 @@ class MessagesController < ApplicationController
         return unless stale?(etag: [@list.id, yyyymm, latest], last_modified: latest)
       end
 
-      render_threads yyyymm: yyyymm, q: q
+      if q.blank?
+        render_threads yyyymm: yyyymm
+      else
+        @messages = []
+        search(q) { load_found_threads }
+      end
     else
       redirect_to List.find_by_name('ruby-core')
     end
@@ -26,11 +34,8 @@ class MessagesController < ApplicationController
 
   # GET /messages/search_all
   def search_all(q: nil, page: nil)
-    if q
-      search q, page
-    else
-      @messages = []
-    end
+    @messages = []
+    search(q) { @messages = search_messages(page) } if q.present?
   end
 
   # GET /ruby-dev/1
@@ -81,41 +86,57 @@ class MessagesController < ApplicationController
     @next_message_in_thread_seq = thread_messages[current_index + 1]&.last if current_index
   end
 
-  def render_threads(yyyymm: nil, q: nil)
-    root_query = Message.where(list_id: @list, parent_id: nil).order(:id)
-
-    if q
-      root_query.where!('body %> ?', q)
-    else
-      # Cache YYYYMM list per mailing list
-      @yyyymms = Rails.cache.fetch("list:#{@list.id}:yyyymms") do
-        Message.distinct.where(list_id: @list, parent_id: nil).order('yyyymm').pluck('yyyymm')
-      end
-      @yyyymm = yyyymm || @yyyymms.last
-      root_query.where!(yyyymm: @yyyymm)
+  def render_threads(yyyymm: nil)
+    # Cache YYYYMM list per mailing list
+    @yyyymms = Rails.cache.fetch("list:#{@list.id}:yyyymms") do
+      Message.distinct.where(list_id: @list, parent_id: nil).order('yyyymm').pluck('yyyymm')
     end
+    @yyyymm = yyyymm || @yyyymms.last
 
-    messages = Message.with_recursive(parent_and_children: [root_query, Message.joins('inner join parent_and_children on messages.parent_id = parent_and_children.id')])
-      .joins('inner join parent_and_children on parent_and_children.id = messages.id')
-
-    @messages = compose_tree(messages)
-
-    if q
-      @yyyymms = @messages.map { it.yyyymm }.uniq
-      @yyyymm = @yyyymms.last
-    end
+    @messages = load_threads(Message.where(list_id: @list, parent_id: nil, yyyymm: @yyyymm).order(:id))
 
     render :index
   end
 
-  def search(query, page)
+  def load_threads(roots)
+    messages = Message.with_recursive(parent_and_children: [roots, Message.joins('inner join parent_and_children on messages.parent_id = parent_and_children.id')])
+      .joins('inner join parent_and_children on parent_and_children.id = messages.id')
+
+    compose_tree(messages)
+  end
+
+  # Runs the block with a time limit, or tells the user why it can't.
+  def search(q)
+    @query = SearchQuery.new(q)
+    unless @query.indexable?
+      flash.now[:notice] = 'Please include a word with at least 3 letters or digits in a row.'
+      return
+    end
+
+    Message.transaction(requires_new: true) do
+      Message.connection.execute("SET LOCAL statement_timeout = #{search_timeout.in_milliseconds.to_i}")
+      yield
+    end
+  rescue ActiveRecord::QueryCanceled
+    flash.now[:notice] = 'The search took too long. Please add another word, or use a less common one.'
+  end
+
+  def search_messages(page)
     lists = List.all.select { params[it.name] != '0' }
     raise "Need to select at least one list" if lists.empty?
 
-    # %> and <-> are defined by pg_trgm.
-    # https://www.postgresql.org/docs/17/pgtrgm.html
-    message_where = Message.where('body %> ? AND list_id IN (?)', query, lists.map(&:id)).order(Arel.sql('body <-> ?', query))
-    @messages = message_where.offset(page.to_i * PER_PAGE).limit(PER_PAGE)
+    found_messages.where(list_id: lists.map(&:id)).offset(page.to_i * PER_PAGE).limit(PER_PAGE).load
+  end
+
+  def load_found_threads
+    threads = load_threads(found_messages.where(list_id: @list, parent_id: nil).limit(PER_PAGE))
+    @yyyymms = threads.map { it.yyyymm }.uniq
+    @yyyymm = @yyyymms.last
+    @messages = threads.reverse
+  end
+
+  def found_messages
+    Message.containing(@query.terms).order(published_at: :desc, id: :desc)
   end
 
   def compose_tree(messages)

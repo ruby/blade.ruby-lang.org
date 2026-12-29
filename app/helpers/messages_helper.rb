@@ -4,13 +4,14 @@ module MessagesHelper
   end
 
   MARGIN = 50
-  def search_snippet(body, keyword)
+  def search_snippet(body, terms)
+    pattern = Regexp.new(Regexp.union(terms).source, Regexp::IGNORECASE)
     snippet = ''
 
     offset = 0
-    while (i = body.index(keyword, offset))
-      start = [i - MARGIN, offset].max
-      len = keyword.length + MARGIN
+    while (match = pattern.match(body, offset))
+      start = [match.begin(0) - MARGIN, offset].max
+      len = match[0].length + MARGIN
       snippet += body[start, len]
       offset = start + len
     end
