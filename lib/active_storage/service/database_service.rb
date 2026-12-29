@@ -15,7 +15,7 @@ module ActiveStorage
 
     def download(key)
       instrument :download, key: key do
-        ActiveStorage::FileBlob.where(key: key).pick(:data)
+        ActiveStorage::FileBlob.where(key: key).pick(:data) || raise(ActiveStorage::FileNotFoundError)
       end
     end
 

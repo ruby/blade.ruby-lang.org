@@ -21,40 +21,39 @@ errors = []
 
 Rails.logger.level = Logger::INFO
 
-Message.transaction do
-  (params[:from]..params[:to]).each do |seq|
-    begin
-      if params[:local]
-        filepath = BASE_DIR.join(list.name, seq.to_s)
-        unless filepath.exist?
-          p "#{list.name}:#{seq} doesn't exist"
-          next
-        end
-
-        str = File.binread filepath
-        if str.blank?
-          p "#{list.name}:#{list_seq} is empty"
-          next
-        end
-
-        mail = Mail.read_from_string str
-        message = Message.from_mail mail, list, seq
-      else
-        message = Message.from_s3(list, seq)
+# Without a transaction around the loop, a message that fails doesn't undo the others.
+(params[:from]..params[:to]).each do |seq|
+  begin
+    if params[:local]
+      filepath = BASE_DIR.join(list.name, seq.to_s)
+      unless filepath.exist?
+        p "#{list.name}:#{seq} doesn't exist"
+        next
       end
 
-      p seq if seq % 10 == 0
-      message.save! if message
-    rescue ActiveRecord::RecordNotUnique
-      STDERR.puts("#{list.name}:#{seq} already exists in Postgres")
-    rescue Message::PartialSkipped
-      STDERR.puts("#{list.name}:#{seq} skipping partial")
-    rescue Message::PartialSaved
-      # do nothing
-    rescue StandardError => e
-      errors << [seq, e]
-      STDERR.puts("failed to import #{list.name}:#{seq}: #{e}")
+      str = File.binread filepath
+      if str.blank?
+        p "#{list.name}:#{seq} is empty"
+        next
+      end
+
+      mail = Mail.read_from_string str
+      message = Message.from_mail mail, list, seq
+    else
+      message = Message.from_s3(list, seq)
     end
+
+    p seq if seq % 10 == 0
+    message.save! if message
+  rescue ActiveRecord::RecordNotUnique
+    STDERR.puts("#{list.name}:#{seq} already exists in Postgres")
+  rescue Message::PartialSkipped
+    STDERR.puts("#{list.name}:#{seq} skipping partial")
+  rescue Message::PartialSaved
+    # do nothing
+  rescue StandardError => e
+    errors << [seq, e]
+    STDERR.puts("failed to import #{list.name}:#{seq}: #{e}")
   end
 end
 
