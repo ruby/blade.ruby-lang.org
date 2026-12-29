@@ -8,7 +8,7 @@ class SearchTest < ActionDispatch::IntegrationTest
   def found(q, path = '/messages/search_all', **params)
     get path, params: { q:, **params }
     assert_response :success
-    css_select("main a[href^='/ruby-']").map { it['href'] }.uniq
+    css_select("main h3 a[href^='/ruby-'], main #threads .message-item").map { it['href'] }.uniq
   end
 
   test 'finds the exact text, ignoring case' do
@@ -51,14 +51,62 @@ class SearchTest < ActionDispatch::IntegrationTest
     assert_equal ['/ruby-talk/1'], found('ractor', 'ruby-core' => '0')
   end
 
-  test 'searches threads in a list' do
-    root = create_message(1, 'ractor')
-    create_message 2, 'a reply', parent_id: root.id
-    create_message 3, 'something else'
+  test 'searches one list, including replies' do
+    root = create_message(1, 'a question')
+    create_message 2, 'ractor', parent_id: root.id
+    create_message 3, 'ractor', published_at: '2020-01-02'
     create_message 4, 'ractor', list_id: 4
-    create_message 5, 'ractor', published_at: '2020-01-02'
 
-    assert_equal %w[/ruby-core/5 /ruby-core/1 /ruby-core/2], found('ractor', '/ruby-core').grep_v(/yyyymm|\A\/ruby-[a-z]+\z/)
+    assert_equal %w[/ruby-core/3 /ruby-core/2], found('ractor', '/ruby-core')
+    assert_select 'h1', text: 'ruby-core'
+    assert_select 'title', text: 'ruby-core'
+  end
+
+  test 'shows the text around the matches' do
+    create_message 1, "#{'before ' * 50}\nuse <b>Ractor</b>.new\n#{'after ' * 50}and ractor again"
+
+    found('ractor new')
+    assert_select 'main mark', text: 'Ractor'
+    assert_select 'main mark', text: 'ractor'
+    assert_select 'main', text: %r{before before use <b>Ractor</b>\.new after (after )+… after (after )+and ractor again}
+  end
+
+  test 'joins excerpts next to each other' do
+    create_message 1, "a ractor #{'word ' * 10}and another ractor"
+
+    found('ractor')
+    assert_select 'main', text: /a ractor (word ){10}and another ractor/
+  end
+
+  test 'shows every term in the excerpts' do
+    create_message 1, "#{'ractor and more ' * 20}then frozen"
+    create_message 2, 'rubygems, foo  bar'
+
+    found('ractor frozen')
+    assert_select 'main mark', text: 'frozen'
+
+    found('ruby rubygems "foo  bar"')
+    assert_equal ['rubygems', 'foo bar'], css_select('main mark').map(&:text)
+  end
+
+  test 'a page number that is too large is not found' do
+    get '/ruby-core', params: { q: 'ractor', page: 10**20 }
+    assert_response :not_found
+  end
+
+  test 'pages through the results' do
+    51.times { |i| create_message i + 1, 'ractor', published_at: Date.new(2020, 1, 1) + i }
+
+    ['/messages/search_all', '/ruby-core'].each do |path|
+      assert_equal (2..51).map { "/ruby-core/#{it}" }.reverse, found('ractor', path, 'ruby-talk' => '0')
+      assert_select 'main a[rel=prev]', count: 0
+
+      get css_select('main a[rel=next]').first['href']
+      assert_select "main h3 a[href='/ruby-core/1']"
+      assert_select 'main h3', count: 1
+      assert_select 'main a[rel=next]', count: 0
+      assert_select 'main a[rel=prev]', count: 1
+    end
   end
 
   test 'asks for a word that the index can look up' do

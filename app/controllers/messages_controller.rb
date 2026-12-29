@@ -8,6 +8,9 @@ class MessagesController < ApplicationController
   # Rails sets itself, but only on responses with a body, not on 304s.
   before_action { response.headers['Vary'] = 'Accept, X-Requested-With, Turbo-Frame' }
 
+  # The page parameter is too large for Postgres
+  rescue_from(ActiveRecord::RangeError) { head :not_found }
+
   # GET /ruby-dev
   def index(list_name: nil, yyyymm: nil, q: nil, page: nil)
     yyyymm = yyyymm&.to_i
@@ -24,8 +27,8 @@ class MessagesController < ApplicationController
       if q.blank?
         render_threads yyyymm: yyyymm, page: page
       else
-        @messages = []
-        search(q) { load_found_threads }
+        search q, lists: [@list], page: page
+        render :search_all
       end
     else
       redirect_to List.find_by_name('ruby-core')
@@ -34,8 +37,12 @@ class MessagesController < ApplicationController
 
   # GET /messages/search_all
   def search_all(q: nil, page: nil)
-    @messages = []
-    search(q) { @messages = search_messages(page) } if q.present?
+    return if q.blank?
+
+    lists = List.all.select { params[it.name] != '0' }
+    raise "Need to select at least one list" if lists.empty?
+
+    search q, lists: lists, page: page
   end
 
   # GET /ruby-dev/1
@@ -116,8 +123,8 @@ class MessagesController < ApplicationController
     compose_tree(messages)
   end
 
-  # Runs the block with a time limit, or tells the user why it can't.
-  def search(q)
+  # Finds the newest messages, or tells the user why it can't.
+  def search(q, lists:, page:)
     @query = SearchQuery.new(q)
     unless @query.indexable?
       flash.now[:notice] = 'Please include a word with at least 3 letters or digits in a row.'
@@ -126,28 +133,12 @@ class MessagesController < ApplicationController
 
     Message.transaction(requires_new: true) do
       Message.connection.execute("SET LOCAL statement_timeout = #{search_timeout.in_milliseconds.to_i}")
-      yield
+      # Counting all the matches would be slow
+      @messages = Message.containing(@query.terms).where(list_id: lists.map(&:id)).order(published_at: :desc, id: :desc)
+        .page(page).per(PER_PAGE).without_count.load
     end
   rescue ActiveRecord::QueryCanceled
     flash.now[:notice] = 'The search took too long. Please add another word, or use a less common one.'
-  end
-
-  def search_messages(page)
-    lists = List.all.select { params[it.name] != '0' }
-    raise "Need to select at least one list" if lists.empty?
-
-    found_messages.where(list_id: lists.map(&:id)).offset(page.to_i * PER_PAGE).limit(PER_PAGE).load
-  end
-
-  def load_found_threads
-    threads = load_threads(found_messages.where(list_id: @list, parent_id: nil).limit(PER_PAGE))
-    @yyyymms = threads.map { it.yyyymm }.uniq
-    @yyyymm = @yyyymms.last
-    @messages = threads.reverse
-  end
-
-  def found_messages
-    Message.containing(@query.terms).order(published_at: :desc, id: :desc)
   end
 
   def compose_tree(messages)

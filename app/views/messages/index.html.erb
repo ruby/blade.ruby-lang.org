@@ -8,8 +8,8 @@
 
 <div class="grid grid-cols-4 gap-6" style="height: calc(100vh - 16rem);" data-controller="message-list">
   <div class="col-span-1 overflow-y-auto space-y-6">
-    <%= turbo_frame_tag 'threads', class: 'block space-y-6', data: {message_list_target: ('threads' if @threads)} do %>
-      <%= render 'pager', threads: @threads if @threads && @threads.total_pages > 1 %>
+    <%= turbo_frame_tag 'threads', class: 'block space-y-6', data: {message_list_target: 'threads'} do %>
+      <%= render 'pager', threads: @threads if @threads.total_pages > 1 %>
       <%= render partial: 'thread', collection: @messages, as: :message, locals: {list: @list, depth: 0} %>
     <% end %>
   </div>
