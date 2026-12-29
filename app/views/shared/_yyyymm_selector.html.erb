@@ -22,13 +22,15 @@
     <div class="flex items-center gap-1 flex-shrink-0">
       <span class="w-10 lg:w-auto mr-1 flex-shrink-0 text-xs font-semibold text-gray-500 dark:text-gray-400">Month</span>
       <% available_months = years_with_months.detect {|y, _| y == selected_year }&.last&.map {|yyyymm| yyyymm.modulo 100 } || [] %>
-      <% (1..12).each do |month| %>
-        <% if available_months.include?(month) %>
-          <%= link_to month, [@list, yyyymm: "#{selected_year}#{'%02d' % month}"], class: "flex-1 lg:flex-none lg:px-2 py-1 text-center text-xs font-medium rounded transition-colors #{selected_month == month ? 'bg-red-600 dark:bg-red-500 text-white' : 'bg-gray-100 dark:bg-gray-900 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'}" %>
-        <% else %>
-          <span class="flex-1 lg:flex-none lg:px-2 py-1 text-center text-xs font-medium text-gray-300 dark:text-gray-600"><%= month %></span>
+      <div class="flex-1 grid grid-cols-6 sm:grid-cols-12 lg:flex gap-1">
+        <% (1..12).each do |month| %>
+          <% if available_months.include?(month) %>
+            <%= link_to month, [@list, yyyymm: "#{selected_year}#{'%02d' % month}"], class: "lg:px-2 py-2 sm:py-1 text-center text-sm sm:text-xs font-medium rounded transition-colors #{selected_month == month ? 'bg-red-600 dark:bg-red-500 text-white' : 'bg-gray-100 dark:bg-gray-900 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100'}" %>
+          <% else %>
+            <span class="lg:px-2 py-2 sm:py-1 text-center text-sm sm:text-xs font-medium text-gray-300 dark:text-gray-600"><%= month %></span>
+          <% end %>
         <% end %>
-      <% end %>
+      </div>
     </div>
   <% end %>
 </div>
