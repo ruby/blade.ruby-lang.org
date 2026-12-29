@@ -52,7 +52,11 @@ export default class extends Controller {
 
     this.threadOutlets.forEach(thread => thread.reveal(messageItem))
     this.selectMessage(messageItem)
-    messageItem.scrollIntoView({behavior: 'smooth', block: 'center'})
+
+    // Only scroll the threads, as on narrow screens they are below the message
+    const pane = this.threadsTarget.parentElement
+    const offset = messageItem.getBoundingClientRect().top - pane.getBoundingClientRect().top
+    pane.scrollBy({top: offset - (pane.clientHeight - messageItem.offsetHeight) / 2, behavior: 'smooth'})
     return true
   }
 
