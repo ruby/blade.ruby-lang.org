@@ -20,7 +20,7 @@
   <body class="bg-gray-50 dark:bg-gray-900">
     <header class="bg-white dark:bg-gray-800 shadow-sm border-b border-gray-200 dark:border-gray-700">
       <div class="py-4">
-        <div class="flex items-start gap-6">
+        <div class="flex flex-col md:flex-row items-start gap-6">
           <div class="flex-shrink-0 pl-4">
             <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-4">
               <%= link_to @list&.name || yield(:title) || 'blade.ruby-lang.org', @list || root_path, class: 'hover:text-red-600 dark:hover:text-red-400 transition-colors' %>
@@ -40,7 +40,7 @@
             </div>
           </div>
 
-          <div class="flex-1 pr-4">
+          <div class="flex-1 min-w-0 w-full px-4 md:pl-0">
             <%= form_with method: :get, class: 'mb-3' do |f| %>
               <div class="flex gap-2 max-w-md">
                 <%= f.text_field :q, value: params[:q], placeholder: "Search messages #{"within #{@list.name}" if @list}...", class: 'flex-1 px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-red-500 dark:focus:ring-red-400' %>
